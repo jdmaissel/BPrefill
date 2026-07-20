@@ -7003,22 +7003,45 @@
                 id: 'caseA', origin: 'demo', businessType: 'Limited company',
                 companyName: 'BARCLAYS BANK UK PLC', companyNumber: '09740322',
                 customerTradingAddress: { line1: '1 Churchill Place', city: 'London', postcode: 'E14 5HP' },
-                turnover: 'Over £25m', tradingStart: '2015-08-20',
+                turnover: 'Over £25m', expenditure: 'Over £20m', tradingStart: '2015-08-20',
+                sector: 'Finance, Financial Services, Pensions & Securitisation',
+                subSector: 'Non-mutual Commercial, Private, Retail and Savings banks', bicCode: '6514',
                 note: 'Real Companies House record — the clean, happy path'
             },
             'Bloom & Grove Florists (Sole trader)': {
                 id: 'caseB', origin: 'demo', businessType: 'Sole trader',
                 companyName: 'BLOOM & GROVE FLORISTS', companyNumber: null,
                 customerTradingAddress: { line1: '12 Derby Road', city: 'Nottingham', postcode: 'NG1 5FD' },
-                turnover: '£85,000', tradingStart: '2019-03-01', fixtureOnly: true,
+                turnover: '£85,000', expenditure: '£52,000', tradingStart: '2019-03-01', fixtureOnly: true,
+                sector: 'Retail: Specialist Non-Food',
+                subSector: 'Other Specialist Non-Food Retails n.e.c.', bicCode: '5249',
                 note: 'Constructed sole trader — no Companies House record; Business Targetter + web enrichment only'
             },
             'Northwick Trading Ltd (messy data)': {
                 id: 'caseC', origin: 'demo', businessType: 'Limited company',
                 companyName: 'NORTHWICK TRADING LIMITED', companyNumber: '00000000',
                 customerTradingAddress: { line1: 'Unit 7, Ivy Mill Business Park', city: 'Manchester', postcode: 'M4 5BA' },
-                turnover: '£250,000', tradingStart: '2017-06-14', fixtureOnly: true,
+                turnover: '£250,000', expenditure: '£210,000', tradingStart: '2017-06-14', fixtureOnly: true,
+                sector: 'Commodities & Brokers',
+                subSector: 'Agents Trading on a Fee or Contract Basis (excl. Commodity Brokers)', bicCode: '5111',
                 note: 'Constructed case with deliberately conflicting sources — shows cross-checking catching problems'
+            }
+        };
+
+        // Customer-entered onboarding data for a live free-text Companies House
+        // search — real internal APIs (First-stage Barclays data) are never
+        // available for free-entry cases (see bpSharedFetch's 'firststage' case),
+        // but the customer-entered fields are captured directly in-app and so can
+        // plausibly exist for any case. Keyed by company number; only populated
+        // for Greggs plc as the worked "live Ltd company lookup" demo example —
+        // every other free-search company still shows "not available", which is
+        // the honest answer for an arbitrary company nobody has onboarded.
+        const FREE_SEARCH_CUSTOMER_DATA = {
+            '00502851': {
+                customerTradingAddress: { line1: 'Greggs House', line2: 'Quorum Business Park', city: 'Newcastle Upon Tyne', postcode: 'NE12 8BU' },
+                turnover: 'Over £25m', expenditure: 'Over £20m', tradingStart: '1951-12-29',
+                sector: 'Mfg Food, Baking & Pet Foods',
+                subSector: 'Baking of Bread, Pastry Goods & Cakes', bicCode: '1581'
             }
         };
         const CASE_OTHER = 'Enter another company…';
@@ -7029,10 +7052,13 @@
         function bpEsc(s) {
             return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         }
+        function bpProxyOk() { return !!(prefillState.health && prefillState.health.ok); }
+
         function bpDataMode() {
             const c = prefillState.caseInfo;
             if (c && c.fixtureOnly) return 'cached'; // constructed cases live on seeded fixtures
-            return (formData['dataMode'] || 'Live').toLowerCase();
+            if (!bpProxyOk()) return 'cached'; // no proxy reachable — live is meaningless
+            return (formData['dataMode'] || 'Cached').toLowerCase();
         }
 
         // Normally the proxy serves this page itself, so relative /api paths work.
@@ -7041,14 +7067,105 @@
         const BP_API_BASE = (location.protocol === 'http:' || location.protocol === 'https:') && location.port === '3100'
             ? '' : 'http://localhost:3100';
 
-        async function bpApiGet(path, params) {
-            const qs = new URLSearchParams(Object.assign({}, params || {}, { mode: bpDataMode() }));
-            try {
-                const r = await fetch(BP_API_BASE + path + '?' + qs.toString());
-                return await r.json();
-            } catch (e) {
-                return { source: path, status: 'proxy_offline', error: String(e) };
+        // Every cacheable adapter route maps to the same slug the proxy uses to name
+        // its cache/ snapshot files (see prefill-proxy/server.py's cache_key()) —
+        // mirrored here so the browser can compute the identical filename and fetch
+        // it as a static asset when no proxy is reachable.
+        const BP_CACHE_ENDPOINTS = {
+            '/api/ch/search': 'ch_search',
+            '/api/ch/company': 'ch_company',
+            '/api/website/discover': 'website_discover',
+            '/api/website/scrape': 'website_scrape',
+            '/api/rdap': 'rdap',
+            '/api/gambling': 'gambling',
+            '/api/fca': 'fca',
+            '/api/ch/officers': 'ch_officers',
+            '/api/ch/employees': 'ch_employees',
+            '/api/hmrc/vat': 'hmrc_vat',
+            '/api/profregisters': 'profregisters'
+        };
+
+        // JS port of prefill-proxy/server.py's cache_key(endpoint, params) — must stay
+        // byte-for-byte identical or the computed filename won't match the snapshot.
+        function bpCacheKey(endpoint, params) {
+            const parts = [endpoint];
+            Object.keys(params || {}).sort().forEach(k => {
+                if (k === 'mode') return;
+                parts.push(k + '_' + params[k]);
+            });
+            return parts.join('__').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 150);
+        }
+
+        // No-proxy fallback: serves the same bundled snapshots the proxy would serve
+        // in Cached mode, but read directly as static files (works on GitHub Pages,
+        // a colleague's machine, anywhere with no Python process running). Mirrors
+        // server.py's api_firststage/api_cra (which aren't cache-file backed at all)
+        // and falls back to the cache/ snapshot lookup for every other route.
+        async function bpStaticFallback(path, params) {
+            if (path === '/api/firststage') {
+                const caseId = (params.caseId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+                if (!caseId) return { source: 'first-stage', status: 'error', error: 'missing caseId' };
+                try {
+                    const r = await fetch('data/firststage_' + caseId + '.json');
+                    if (!r.ok) throw new Error('not found');
+                    const data = await r.json();
+                    return { source: 'first-stage', status: 'ok', data, cached: false, fixture: true,
+                        note: 'Mocked from the Barclays RAML specs — internal APIs are not reachable from this demo.' };
+                } catch (e) {
+                    return { source: 'first-stage', status: 'not_found', fixture: true,
+                        note: 'First-stage Barclays data isn’t available for free-entry cases — these APIs are internal to the borrowing flow.' };
+                }
             }
+            if (path === '/api/cra') {
+                const name = (params.name || '').trim();
+                const postcode = (params.postcode || '').trim().toUpperCase();
+                const caseId = (params.caseId || '').trim();
+                const verified = !!(name && postcode);
+                return { source: 'cra', status: verified ? 'ok' : 'not_found', fixture: true,
+                    data: {
+                        provider: 'CRA electronic verification (simulated)',
+                        query: { name: name || null, postcode: postcode || null, caseId: caseId || null },
+                        tradingAddressVerified: verified,
+                        matchStrength: verified ? 'strong' : 'none',
+                        documentUploadRequired: !verified
+                    },
+                    note: 'Contract-only source (Experian/Equifax/D&B) — simulated to show the no-document-upload outcome.' };
+            }
+            const endpoint = BP_CACHE_ENDPOINTS[path];
+            if (!endpoint) return { source: path, status: 'proxy_offline', error: 'No static fallback for this source.' };
+            try {
+                const r = await fetch('data/cache/' + bpCacheKey(endpoint, params) + '.json');
+                if (!r.ok) throw new Error('not found');
+                const env = await r.json();
+                env.cached = true;
+                return env;
+            } catch (e) {
+                return { source: endpoint, status: 'no_cache',
+                    note: 'No bundled snapshot for this request — this demo ships a fixed set of cases.' };
+            }
+        }
+
+        async function bpApiGet(path, params) {
+            if (path === '/api/health') {
+                // The reachability probe itself — never falls back, since it's what
+                // determines whether everything else should.
+                try {
+                    const r = await fetch(BP_API_BASE + path, { cache: 'no-store' });
+                    return await r.json();
+                } catch (e) {
+                    return { ok: false };
+                }
+            }
+            if (bpProxyOk()) {
+                const qs = new URLSearchParams(Object.assign({}, params || {}, { mode: bpDataMode() }));
+                try {
+                    const r = await fetch(BP_API_BASE + path + '?' + qs.toString());
+                    return await r.json();
+                } catch (e) {
+                    // Proxy died mid-session — fall through to the static snapshot below.
+                }
+            }
+            return bpStaticFallback(path, params || {});
         }
 
         function bpChips(env) {
@@ -7264,7 +7381,8 @@
                     if (c.customerTradingAddress) {
                         return { source: 'customer-entered', status: 'ok', fixture: true, data: {
                             businessType: c.businessType, tradingAddress: c.customerTradingAddress,
-                            expectedAnnualTurnover: c.turnover, tradingStartDate: c.tradingStart } };
+                            expectedAnnualTurnover: c.turnover, expenditure: c.expenditure, tradingStartDate: c.tradingStart,
+                            sector: c.sector, subSector: c.subSector, bicCode: c.bicCode } };
                     }
                     return bpSkipEnv('customer-entered', 'Customer-entered flow data isn’t available for free-entry cases.');
                 case 'profRegisters': {
@@ -7343,7 +7461,7 @@
                 return bpKv('VRN', d.vrn) + bpKv('Registered', d.registered ? 'Yes' : 'No') + bpKv('Registered name', d.name)
                     + bpKv('Postcode', d.postcode) + bpKv('Environment', d.environment);
             } },
-            firststage: { name: 'First-stage Barclays data', sub: 'CH Data Query / Business Targetter / Address Lookup — mocked from the Barclays RAML specs', render: env => {
+            firststage: { name: 'Barclays Companies House - Equifax enriched query', sub: 'Barclays Companies House query / Business Targetter / Address Lookup — mocked from the Barclays RAML specs', render: env => {
                 const d = env.data, q = d.companiesHouseDataQuery, bt = d.businessTargetter, al = d.addressLookup;
                 let h = '';
                 if (q) {
@@ -7372,7 +7490,9 @@
             customer: { name: 'Customer-entered data', sub: 'Captured earlier in the borrowing flow (demo values)', render: env => {
                 const d = env.data;
                 return bpKv('Business type', d.businessType) + bpKv('Trading address', bpAddrText(d.tradingAddress))
-                    + bpKv('Expected turnover', d.expectedAnnualTurnover) + bpKv('Trading since', d.tradingStartDate);
+                    + bpKv('Sector', d.subSector) + bpKv('BIC code', d.bicCode)
+                    + bpKv('Expected turnover', d.expectedAnnualTurnover) + bpKv('Expenditure', d.expenditure)
+                    + bpKv('Trading since', d.tradingStartDate);
             } },
             profRegisters: { name: 'Professional registers', sub: 'Charity Commission + CQC queried live (free keys); SRA / GPhC / Gas Safe have no public API', render: env => {
                 const d = env.data, r = d.registers || {};
@@ -7389,17 +7509,109 @@
             } }
         };
 
+        // ------------------------------------------------------------------
+        // Per-field evidence curation. Each field screen shows one card per
+        // source; this map trims every card down to only the rows relevant to
+        // cross-checking / prefilling THAT specific field. Keyed field id →
+        // source key → array of row labels (the bpKv key text) to keep.
+        //   • source absent from a field's entry → card shows all its rows
+        //   • source mapped to []                → card hidden for that field
+        //   • non-empty array                    → only those rows kept; if
+        //     none of them have data the card is hidden.
+        // Row labels must match the bpKv keys in BP_SOURCE_DEFS exactly.
+        // Grounded in what each field's compute() actually reads.
+        // ------------------------------------------------------------------
+        const BP_FIELD_EVIDENCE = {
+            tradingName:         { ch: ['Registered name', 'Previous names'], firststage: ['Registered name', 'Commercial name'], discover: ['Knowledge Graph'], scrape: ['Page title', 'Declared organisation'] },
+            website:             { discover: ['Best candidate', 'Knowledge Graph', 'Other candidates'], scrape: ['Page title', 'Declared organisation', 'Postcodes on page', 'Company numbers'], rdap: ['Domain', 'Registered'] },
+            businessDescription: { ch: ['SIC codes'], firststage: ['Business activities', 'SIC'], discover: ['Knowledge Graph', 'KG description'], scrape: ['Description'] },
+            employees:           { employees: ['Average employees', 'Accounts made up to', 'Filed'], officers: ['Active officers'], firststage: [] },
+            secondaryLine:       { ch: ['SIC codes'], firststage: ['SIC', 'Business activities'], scrape: [] },
+            revenue:             { ch: ['SIC codes'], firststage: ['SIC', 'Business activities'], scrape: ['Commerce signals'] },
+            operateFrom:         { firststage: ['Trading address', 'Same reg. & trading addr.', 'Address type'], ch: ['Registered office'], cra: ['Address verified'] },
+            activitiesAtAddress: { ch: ['SIC codes'], firststage: ['Business activities', 'SIC', 'Address type'], scrape: [] },
+            loanComms:           { ch: ['Registered office'], firststage: ['Trading address'] },
+            outsideUK:           { firststage: ['Trades outside UK'], scrape: ['International signals', 'Other languages'] },
+            regulatedBy:         { ch: ['SIC codes'], firststage: ['SIC', 'Business activities'] },
+            financialServices:   { ch: ['SIC codes'], firststage: ['SIC', 'Business activities'] },
+            fcaFrn:              { fcaFirm: ['Firm', 'FRN', 'Status', 'Regulators'] },
+            importExport:        { scrape: ['International signals'], firststage: ['Trades outside UK', 'SIC'], ch: ['SIC codes'] },
+            ukTax:               { ch: ['Status', 'Last accounts', 'Accounts overdue'], scrape: ['VAT numbers'] },
+            vatRegistered:       { scrape: ['VAT numbers'], hmrc: ['VRN', 'Registered', 'Registered name'] },
+            vatNumber:           { scrape: ['VAT numbers'], hmrc: ['VRN', 'Registered', 'Registered name', 'Postcode'], ch: ['Registered office'] }
+        };
+        function bpFilterEviRows(html, allowed) {
+            const tmp = document.createElement('div');
+            tmp.innerHTML = html;
+            const keep = new Set(allowed);
+            tmp.querySelectorAll('.bp-kv').forEach(kv => {
+                const kEl = kv.querySelector('.bp-k');
+                if (!keep.has(kEl ? kEl.textContent : '')) kv.remove();
+            });
+            return tmp.innerHTML;
+        }
+
         function bpEviCardHtml(fieldId, key, env) {
             const def = BP_SOURCE_DEFS[key];
+            const allow = (BP_FIELD_EVIDENCE[fieldId] || {})[key];
+            // Source explicitly marked irrelevant for this field → no card at all.
+            if (allow !== undefined && allow.length === 0) return '';
             let body;
             if (!env) body = '<div class="skel" style="width:70%"></div><div class="skel" style="width:50%"></div>';
-            else if (env.status === 'ok') body = def.render(env) || '<p class="bp-hint" style="margin:0;">No values extracted.</p>';
+            else if (env.status === 'ok') {
+                body = def.render(env) || '<p class="bp-hint" style="margin:0;">No values extracted.</p>';
+                if (allow) {
+                    body = bpFilterEviRows(body, allow);
+                    // Curated to nothing (none of the relevant rows had data) → hide the card.
+                    if (body.indexOf('bp-kv') === -1) return '';
+                }
+            }
             else body = `<p class="bp-hint" style="margin:0;">${bpEsc(env.note || env.error || 'No data.')}</p>`;
             // Demo/fixture data has no real fetch — hide the timestamp and raw-payload
             // link so it isn't mistaken for a live or cached call. Shown for Live and Cached.
             const meta = (env && !env.fixture) ? `<div class="evi-meta">${env.fetchedAt ? `<span>Fetched ${bpEsc(env.fetchedAt.replace('T', ' ').slice(0, 16))}</span>` : ''}${env.latencyMs != null ? `<span>${env.latencyMs} ms</span>` : ''}<button type="button" class="evi-link" onclick="bpShowRaw('${fieldId}','${key}','${bpEsc(def.name)} — raw payload')">View raw payload</button></div>` : '';
             return `<div class="evi-card"><div class="evi-head"><span class="evi-name">${def.name}</span>${bpChips(env)}</div>
                 <p class="evi-sub">${def.sub}</p>${body}${meta}</div>`;
+        }
+
+        // ------------------------------------------------------------------
+        // Customer-entered data, curated per field. Shown as the FIRST card on
+        // each field screen (above "What the sources say"), limited to the
+        // customer fields relevant to cross-checking / prefilling that field.
+        // Fields absent here (or with no data) show no customer card.
+        // ------------------------------------------------------------------
+        const BP_FIELD_CUSTOMER = {
+            website:             ['Trading address'],
+            businessDescription: ['Sector', 'BIC code'],
+            secondaryLine:       ['Sector', 'BIC code'],
+            revenue:             ['Sector', 'BIC code'],
+            operateFrom:         ['Trading address'],
+            activitiesAtAddress: ['Sector', 'BIC code'],
+            loanComms:           ['Trading address'],
+            regulatedBy:         ['Sector', 'BIC code'],
+            financialServices:   ['Sector', 'BIC code'],
+            proofOfAddress:      ['Trading address'],
+            importExport:        ['Sector'],
+            ukTax:               ['Expected turnover', 'Type of business'],
+            vatRegistered:       ['Expected turnover']
+        };
+        function bpCustomerCardHtml(cfg) {
+            const c = prefillState.caseInfo;
+            if (!c) return '';
+            const allow = BP_FIELD_CUSTOMER[cfg.id];
+            if (!allow || !allow.length) return '';
+            const valOf = {
+                'Type of business': () => c.businessType,
+                'Sector': () => c.subSector,
+                'BIC code': () => c.bicCode,
+                'Trading address': () => bpAddrText(c.customerTradingAddress),
+                'Expected turnover': () => c.turnover,
+                'Expenditure': () => c.expenditure,
+                'Trading since': () => c.tradingStart
+            };
+            const rows = allow.map(l => bpKv(l, valOf[l] ? valOf[l]() : null)).join('');
+            if (rows.indexOf('bp-kv') === -1) return '';
+            return `<div class="bp-card"><p class="bp-card-title">Customer entered data <span class="chip chip--info" title="Demo data">Demo</span></p>${rows}</div>`;
         }
 
         // ---------- generic field engine ----------
@@ -7457,8 +7669,9 @@
             // mid-click (the "View raw payload" links seemed dead while loading).
             if (cards.dataset.field !== cfg.id + '|' + ev.key) {
                 cards.dataset.field = cfg.id + '|' + ev.key;
-                cards.innerHTML = '<h2 style="margin:0 0 12px;">What the sources say</h2>'
-                    + cfg.sources.map(k => `<div id="bpSlot-${k}"></div>`).join('')
+                cards.innerHTML = bpCustomerCardHtml(cfg)
+                    + '<h2 style="margin:0 0 12px;">What the sources say</h2>'
+                    + cfg.sources.filter(k => k !== 'customer').map(k => `<div id="bpSlot-${k}"></div>`).join('')
                     + (cfg.extraCards ? cfg.extraCards() : '');
             }
             cfg.sources.forEach(k => {
@@ -7663,6 +7876,15 @@
             if (n <= 249) return '200-249'; if (n <= 499) return '250-499'; if (n <= 999) return '500-999';
             return '1000+';
         }
+        // Rough VAT-registration-threshold test on a customer turnover string
+        // (bands like "Over £25m" or amounts like "£250,000"). Threshold ≈ £90k.
+        function bpTurnoverAboveVat(t) {
+            if (!t) return false;
+            const s = String(t).toLowerCase();
+            if (/m\b|million/.test(s)) return true;
+            const n = parseInt(s.replace(/[^0-9]/g, ''), 10);
+            return isFinite(n) && n >= 90000;
+        }
 
         // ---------- the 19 field configs ----------
         const FIELD_CONFIGS = [
@@ -7767,6 +7989,7 @@
               let draft = kg || meta || '';
               if (!draft && bt) draft = 'We are a ' + bt.businessActivities.toLowerCase() + ' business.';
               if (!draft && sics.length) draft = 'We operate as: ' + sics.map(s => s.desc.toLowerCase()).join('; ') + '.';
+              if (!draft && c.subSector) draft = 'We operate in ' + c.subSector.toLowerCase() + '.';
               if (!draft) return bpNoAnswer('No description could be drafted — the customer writes their own.',
                   [{ icon: 'no', text: 'No usable description from the site, search or register.' }]);
               draft = draft.length > 250 ? draft.slice(0, 247) + '…' : draft;
@@ -7777,6 +8000,7 @@
               bpChk(a, 'ok', kg ? 'Knowledge Graph provides a business description.' : (meta ? 'The site describes itself in its meta description.' : 'Draft built from SIC classification.'));
               if (sics.length) { a.score += 8; bpPts(a, '+8', 'Register classification available to sanity-check the draft'); bpChk(a, 'ok', 'SIC: ' + bpEsc(sics.map(s => s.desc).join('; ')) + '.'); }
               if (kg && meta) { a.score += 5; bpPts(a, '+5', 'Two independent descriptions available'); bpChk(a, 'ok', 'Search-engine and site descriptions corroborate each other.'); }
+              if (c.subSector) { a.score += 5; bpPts(a, '+5', 'Customer classification corroborates the draft'); bpChk(a, 'ok', 'Customer classifies the business as: ' + bpEsc(c.subSector) + (c.bicCode ? ' (BIC ' + bpEsc(c.bicCode) + ')' : '') + '.'); }
               bpChk(a, 'na', 'A drafted answer is always shown for editing — never silently submitted.');
               return bpFinish(a, 70);
           } },
@@ -7834,6 +8058,7 @@
                   a.score = 60; bpPts(a, 'base 60', 'Multiple SIC codes registered — indicates more than one activity');
                   bpChk(a, 'ok', sics.length + ' SIC codes registered: ' + bpEsc(sics.map(s => s.code).join(', ')) + '.');
                   bpChk(a, 'na', 'Multiple SIC codes may also describe one integrated business — customer confirms.');
+                  if (c.subSector) bpChk(a, 'na', 'Customer describes their sector as: ' + bpEsc(c.subSector) + '.');
                   return bpFinish(a, 70);
               }
               a.value = 'No — single line of business';
@@ -7841,6 +8066,7 @@
               a.score = c.businessType === 'Sole trader' ? 60 : 70;
               bpPts(a, 'base ' + a.score, 'Single registered activity');
               bpChk(a, 'ok', 'One SIC classification: ' + bpEsc(sics[0].code + ' — ' + sics[0].desc) + '.');
+              if (c.subSector) bpChk(a, 'na', 'Customer describes a single sector: ' + bpEsc(c.subSector) + '.');
               return bpFinish(a, 80);
           } },
 
@@ -7866,6 +8092,14 @@
                   else if (sicOpt == null) sicOpt = 'Providing a service';
               });
               if (sicOpt) add(sicOpt);
+              let custOpt = null;
+              if (c.subSector) {
+                  if (/retail|shop|goods|food|store/i.test(c.subSector)) custOpt = 'Sale of goods (online, physical stores)';
+                  else if (/propert/i.test(c.subSector)) custOpt = 'Income from property (including property management)';
+                  else if (/consult/i.test(c.subSector)) custOpt = 'Consulting';
+                  else custOpt = 'Providing a service';
+                  add(custOpt);
+              }
               if (!opts.length) return bpNoAnswer('No revenue signals found — the customer selects directly.',
                   [{ icon: 'no', text: 'Neither the website nor the classification suggests a revenue model.' }]);
               a.value = 'Revenue sources → <strong>' + opts.map(bpEsc).join(' · ') + '</strong>';
@@ -7874,6 +8108,7 @@
               if (commerce.length) bpChk(a, 'ok', 'Website commerce signals: ' + bpEsc(commerce.join(', ')) + '.');
               else bpChk(a, 'na', 'No commerce signals detected on the website.');
               if (sicOpt) bpChk(a, 'ok', 'Registered classification maps to: ' + bpEsc(sicOpt) + '.');
+              if (custOpt) bpChk(a, 'ok', 'Customer sector (' + bpEsc(c.subSector) + ') maps to: ' + bpEsc(custOpt) + '.');
               if (commerce.length && sicOpt && opts.length === 1) { a.score += 8; bpPts(a, '+8', 'Website and classification agree'); }
               return bpFinish(a, 65);
           } },
@@ -7901,7 +8136,7 @@
               if (chdq && chdq.sameRegisteredAndTradingAdd === 'Y') {
                   a.value = 'Operates from → <strong>Registered address</strong>';
                   a.score = 80; bpPts(a, 'base 80', 'First-stage data: registered and trading addresses are the same');
-                  bpChk(a, 'ok', 'CH Data Query flags registered = trading address.');
+                  bpChk(a, 'ok', 'Barclays Companies House query flags registered = trading address.');
                   if (roPc && custPc && roPc === custPc) { a.score += 8; bpPts(a, '+8', 'Customer-entered trading postcode matches the registered office'); bpChk(a, 'ok', 'Customer’s trading postcode matches the registered office.'); }
                   if (al && al.addressType === 'commercial') { a.score += 4; bpPts(a, '+4', 'Address Lookup: commercial premises'); bpChk(a, 'ok', 'Address Lookup classifies the address as commercial.'); }
                   return bpFinish(a, 92);
@@ -7932,7 +8167,7 @@
               const sics = bpSicInfo(S);
               const bt = bpBt(S);
               const al = bpAddrLookup(S);
-              const activity = bt ? bt.businessActivities.toLowerCase() : (sics.length ? sics[0].desc.toLowerCase() : null);
+              const activity = bt ? bt.businessActivities.toLowerCase() : (sics.length ? sics[0].desc.toLowerCase() : (c.subSector ? c.subSector.toLowerCase() : null));
               if (!activity) return bpNoAnswer('Nothing to draft from — the customer describes the activities.',
                   [{ icon: 'no', text: 'No classification data to draft an activity description.' }]);
               const draft = `Day-to-day running of the business from this address — ${activity}, including managing payments to staff and suppliers.`;
@@ -7941,6 +8176,7 @@
               a.score = 50; bpPts(a, 'base 50', 'Drafted from the registered business activity');
               bpChk(a, 'ok', 'Business activity on record: ' + bpEsc(activity) + '.');
               if (al && al.addressType) { a.score += 5; bpPts(a, '+5', 'Address type (' + al.addressType + ') consistent with the draft'); bpChk(a, 'ok', 'Address Lookup: ' + al.addressType + ' premises.'); }
+              if (c.subSector) { a.score += 4; bpPts(a, '+4', 'Customer classification supports the activity'); bpChk(a, 'ok', 'Customer sector: ' + bpEsc(c.subSector) + '.'); }
               bpChk(a, 'na', 'Drafted text is always shown for editing — never silently submitted.');
               return bpFinish(a, 60);
           } },
@@ -7992,7 +8228,7 @@
               if (flag === 'N' && !signals.length) {
                   a.value = 'Operates outside the UK → <strong>No</strong>';
                   a.score = 75; bpPts(a, 'base 75', 'First-stage data says no overseas trade');
-                  bpChk(a, 'ok', 'CH Data Query: tradeOutsideUK = N.');
+                  bpChk(a, 'ok', 'Barclays Companies House query: tradeOutsideUK = N.');
                   a.score += 8; bpPts(a, '+8', 'Website shows no international signals either');
                   bpChk(a, 'ok', 'No international signals on the website.');
                   return bpFinish(a, 85);
@@ -8002,7 +8238,7 @@
                   a.secondary = signals.length ? 'Signals: ' + bpEsc(signals.slice(0, 6).join(', ')) : 'Flagged in first-stage data; the customer describes the operations.';
                   a.score = flag === 'Y' ? 70 : 55;
                   bpPts(a, 'base ' + a.score, flag === 'Y' ? 'First-stage data flags overseas trade' : 'Website shows international signals');
-                  bpChk(a, flag === 'Y' ? 'ok' : 'na', flag === 'Y' ? 'CH Data Query: tradeOutsideUK = Y.' : 'No first-stage flag available.');
+                  bpChk(a, flag === 'Y' ? 'ok' : 'na', flag === 'Y' ? 'Barclays Companies House query: tradeOutsideUK = Y.' : 'No first-stage flag available.');
                   if (flag === 'Y' && signals.length) { a.score += 8; bpPts(a, '+8', 'Website corroborates with international signals'); bpChk(a, 'ok', 'Website signals: ' + bpEsc(signals.slice(0, 6).join(', ')) + '.'); }
                   else if (flag === 'Y' && d) { a.score -= 5; bpPts(a, '−5', 'Website shows no international signals — mild contradiction'); bpChk(a, 'no', 'Website shows no international footprint despite the flag.'); }
                   else if (signals.length) bpChk(a, 'ok', 'Website signals: ' + bpEsc(signals.slice(0, 6).join(', ')) + '.');
@@ -8047,6 +8283,7 @@
                   if (checked.length) { a.score += 8; bpPts(a, '+8', 'Live registers checked and clear (Charity Commission / CQC)'); bpChk(a, 'ok', 'No match on the live registers checked.'); }
                   if (keyMissing.length) bpChk(a, 'na', 'Some registers need free keys in .env: ' + keyMissing.join(', ') + '.');
                   bpChk(a, 'na', 'SRA / GPhC / Gas Safe have no public API — not queried.');
+                  if (c.subSector) bpChk(a, 'na', 'Customer sector: ' + bpEsc(c.subSector) + ' — no professional regulator implied.');
                   // "None inferred" is an absence of a finding, not a positive answer —
                   // cap below the prefill threshold so it never renders as prefilled.
                   return bpFinish(a, 59);
@@ -8068,6 +8305,8 @@
               const a = bpA();
               const sics = bpSicInfo(S);
               const finSic = sics.some(s => /^6[456]/.test(s.code));
+              const finBic = /^6[456]/.test(String(c.bicCode || '')) || /bank|financ|insur|lend|invest|pension|securit/i.test(String(c.subSector || ''));
+              const finCls = finSic || finBic;
               const fs = S.fcaSearch;
               if (fs && fs.status === 'ok' && (fs.data.results || []).length) {
                   const top = fs.data.results[0];
@@ -8075,19 +8314,19 @@
                   a.secondary = bpEsc(top.name) + ' is on the Financial Services Register (' + bpEsc(top.status || 'status unknown') + ').';
                   a.score = 88; bpPts(a, 'base 88', 'Firm found on the official FCA register');
                   bpChk(a, 'ok', `FCA register lists “${bpEsc(top.name)}” — ${bpEsc(top.status || '')}.`);
-                  if (finSic) { a.score += 5; bpPts(a, '+5', 'Financial-sector SIC code corroborates'); bpChk(a, 'ok', 'SIC classification is financial-sector.'); }
+                  if (finCls) { a.score += 5; bpPts(a, '+5', 'Financial-sector classification corroborates'); bpChk(a, 'ok', finSic ? 'SIC classification is financial-sector.' : 'Customer BIC/sector is financial-sector.'); }
                   return bpFinish(a, 95);
               }
               if (fs && fs.status === 'not_found') {
                   a.value = 'Provides financial services → <strong>No</strong>';
                   a.score = 82; bpPts(a, 'base 82', 'Not on the FCA register — absence from an official register is strong evidence');
                   bpChk(a, 'ok', 'FCA register search found no matching firm.');
-                  if (!finSic) { a.score += 5; bpPts(a, '+5', 'Non-financial SIC classification corroborates'); bpChk(a, 'ok', 'SIC classification is not financial-sector.'); }
-                  else { a.score -= 15; bpPts(a, '−15', 'Financial SIC code but no register entry — contradiction'); bpChk(a, 'no', 'SIC looks financial but the firm isn’t on the register — needs review.'); }
+                  if (!finCls) { a.score += 5; bpPts(a, '+5', 'Non-financial classification corroborates'); bpChk(a, 'ok', 'Classification is not financial-sector.'); }
+                  else { a.score -= 15; bpPts(a, '−15', 'Financial classification but no register entry — contradiction'); bpChk(a, 'no', (finSic ? 'SIC' : 'Customer BIC/sector') + ' looks financial but the firm isn’t on the register — needs review.'); }
                   return bpFinish(a, 90);
               }
               // key_missing / no data — fall back to classification only
-              a.value = 'Provides financial services → <strong>' + (finSic ? 'Yes' : 'No') + '</strong>';
+              a.value = 'Provides financial services → <strong>' + (finCls ? 'Yes' : 'No') + '</strong>';
               a.secondary = 'FCA register unavailable (' + bpEsc(fs ? fs.status : 'no data') + ') — classification only.';
               a.score = 45; bpPts(a, 'base 45', 'SIC inference only — the register could not be checked');
               bpChk(a, 'na', 'FCA register not reachable: ' + bpEsc((fs && (fs.note || fs.error)) || 'no data') + '.');
@@ -8157,6 +8396,7 @@
                   a.score = 75; bpPts(a, 'base 75', 'CRA electronic verification (simulated — contract-only source)');
                   bpChk(a, 'ok', 'CRA match strength: ' + bpEsc(cra.matchStrength) + '.');
                   bpChk(a, 'na', 'Production uses Experian/Equifax/D&B under contract; this demo simulates the outcome.');
+                  if (c.customerTradingAddress) bpChk(a, 'ok', 'Trading address on file: ' + bpEsc(bpAddrText(c.customerTradingAddress)) + '.');
                   return bpFinish(a, 80);
               }
               return bpNoAnswer('Electronic verification didn’t succeed — the upload step remains.',
@@ -8172,7 +8412,8 @@
               const signals = d ? (d.internationalSignals || []) : [];
               const chdq = bpChdq(S);
               const sics = bpSicInfo(S);
-              const wholesale = sics.some(s => /^46/.test(s.code));
+              const custWholesale = /wholesal|import|distribut|broker|commod/i.test(String(c.subSector || ''));
+              const wholesale = sics.some(s => /^46/.test(s.code)) || custWholesale;
               const imp = signals.some(s => /import/.test(s)) || wholesale;
               const exp = signals.some(s => /export|worldwide|international|ship/.test(s));
               if (!imp && !exp && (!chdq || chdq.tradeOutsideUK !== 'Y')) {
@@ -8186,8 +8427,8 @@
               a.secondary = 'Countries can’t be derived from public data — the customer completes the list.';
               a.score = 45; bpPts(a, 'base 45', 'Inferred from website/classification signals — trade-manifest data is commercial-only');
               if (signals.length) bpChk(a, 'ok', 'Website signals: ' + bpEsc(signals.join(', ')) + '.');
-              if (wholesale) bpChk(a, 'ok', 'Wholesale/agency SIC code suggests importing.');
-              if (chdq && chdq.tradeOutsideUK === 'Y') { a.score += 8; bpPts(a, '+8', 'First-stage data flags overseas trade'); bpChk(a, 'ok', 'CH Data Query: tradeOutsideUK = Y.'); }
+              if (wholesale) bpChk(a, 'ok', (custWholesale && !sics.some(s => /^46/.test(s.code))) ? 'Customer sector (' + bpEsc(c.subSector) + ') suggests importing.' : 'Wholesale/agency SIC code suggests importing.');
+              if (chdq && chdq.tradeOutsideUK === 'Y') { a.score += 8; bpPts(a, '+8', 'First-stage data flags overseas trade'); bpChk(a, 'ok', 'Barclays Companies House query: tradeOutsideUK = Y.'); }
               return bpFinish(a, 60);
           } },
 
@@ -8206,6 +8447,7 @@
                   else if (months != null && months <= 18) { a.score += 8; bpPts(a, '+8', 'Recent accounts filed'); bpChk(a, 'ok', 'Accounts filed recently (made up to ' + bpEsc((ch.accounts || {}).lastMadeUpTo) + ').'); }
                   const d = bpScrapeData(S);
                   if (d && (d.vatNumbers || []).length) { a.score += 5; bpPts(a, '+5', 'VAT number on the website — active UK tax registration'); bpChk(a, 'ok', 'Site shows a UK VAT number.'); }
+                  if (c.turnover) bpChk(a, 'ok', 'Customer declares turnover ' + bpEsc(c.turnover) + ' — consistent with a UK tax liability.');
                   return bpFinish(a, 85);
               }
               if (c.businessType === 'Sole trader') {
@@ -8213,6 +8455,7 @@
                   a.secondary = 'A UK sole trader with declared turnover implies self-assessment — no register confirms it.';
                   a.score = 55; bpPts(a, 'base 55', 'Inference from UK trading presence only');
                   bpChk(a, 'na', 'No public register covers sole-trader tax status.');
+                  if (c.turnover) bpChk(a, 'ok', 'Customer declares turnover ' + bpEsc(c.turnover) + ' — self-assessment implied.');
                   return bpFinish(a, 60);
               }
               return bpNoAnswer('Company status unclear — the customer answers directly.',
@@ -8226,8 +8469,18 @@
               const a = bpA();
               const d = bpScrapeData(S);
               const vrn = d ? (d.vatNumbers || [])[0] : null;
-              if (!vrn) return bpNoAnswer('No VAT number found on the website — the customer answers directly. (Production fallback: the CRA business file.)',
-                  [{ icon: 'no', text: 'No VAT number in the site footer or content.' }]);
+              if (!vrn) {
+                  if (bpTurnoverAboveVat(c.turnover)) {
+                      a.value = 'VAT registered → <strong>Likely yes</strong>';
+                      a.secondary = 'No VAT number on the website, but the customer’s turnover (' + bpEsc(c.turnover) + ') is above the VAT-registration threshold.';
+                      a.score = 50; bpPts(a, 'base 50', 'Turnover above the VAT threshold — registration likely, unconfirmed');
+                      bpChk(a, 'na', 'No VAT number found on the website.');
+                      bpChk(a, 'ok', 'Customer turnover ' + bpEsc(c.turnover) + ' exceeds the VAT-registration threshold.');
+                      return bpFinish(a, 60);
+                  }
+                  return bpNoAnswer('No VAT number found on the website — the customer answers directly. (Production fallback: the CRA business file.)',
+                      [{ icon: 'no', text: 'No VAT number in the site footer or content.' }]);
+              }
               const h = S.hmrc;
               a.value = 'VAT registered → <strong>Yes</strong>';
               bpChk(a, 'ok', `VAT number ${bpEsc(vrn)} found on the business website.`);
@@ -8286,12 +8539,7 @@
             if (!h) {
                 body = '<div class="skel" style="width:55%"></div><div class="skel" style="width:35%"></div>';
             } else if (!h.ok) {
-                body = `<p class="bp-hint" style="margin:8px 0 10px;">The proxy isn’t reachable. A web page can’t launch local programs, so run this once in a terminal — the card connects by itself the moment it’s up (it re-checks every 4 seconds):</p>
-                    <div class="bp-proxy-cmd"><code>python3 prefill-proxy/server.py</code></div>
-                    <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
-                        <button type="button" class="bp-search-btn" onclick="bpRefreshHealth()">Check again</button>
-                        <button type="button" class="bp-search-btn bp-btn-secondary" onclick="bpCopyProxyCmd(this)">Copy command</button>
-                    </div>`;
+                body = '';
             } else {
                 const key = on => on ? '<span class="chip chip--ok">API access</span>' : '<span class="chip chip--warn">No key — cache/fixtures only</span>';
                 const k = h.keys || {};
@@ -8320,11 +8568,29 @@
             prefillState.health = (h && h.ok) ? h : { ok: false };
             const el = document.getElementById('bpProxyCard');
             if (el) { const tmp = document.createElement('div'); tmp.innerHTML = bpProxyStatusHtml(); el.replaceWith(tmp.firstElementChild); }
+            bpRefreshDataModeUI();
             // Self-heal: if the proxy was down at page load, keep checking so the
             // card flips to Connected as soon as it comes up (single timer).
             if (!prefillState.health.ok && !bpRefreshHealth._timer) {
                 bpRefreshHealth._timer = setTimeout(() => { bpRefreshHealth._timer = null; bpRefreshHealth(); }, 4000);
             }
+        }
+
+        // Live is only a meaningful choice once a proxy is confirmed reachable —
+        // otherwise the radio group collapses to just "Cached" and formData is
+        // forced to match, so the UI never claims a Live option that can't work.
+        function bpRefreshDataModeUI() {
+            if (currentScreen !== 0) return;
+            const grp = document.getElementById('q-dataMode');
+            if (!grp) return;
+            if (!bpProxyOk() && formData['dataMode'] !== 'Cached') formData['dataMode'] = 'Cached';
+            const q = bpSettingsScreen.questions.find(x => x.id === 'dataMode');
+            const tmp = document.createElement('div');
+            tmp.innerHTML = renderQuestion(q, 0);
+            const newGrp = tmp.firstElementChild;
+            grp.replaceWith(newGrp);
+            const rb = newGrp.querySelector(`input[name="dataMode"][value="${formData['dataMode']}"]`);
+            if (rb) rb.checked = true;
         }
 
         // ---------- company search ----------
@@ -8368,10 +8634,10 @@
         function bpPickCompany(i) {
             const it = prefillState.searchResults[i];
             if (!it) return;
-            prefillState.caseInfo = {
+            prefillState.caseInfo = Object.assign({
                 origin: 'search', businessType: 'Limited company',
                 companyName: it.title, companyNumber: it.companyNumber
-            };
+            }, FREE_SEARCH_CUSTOMER_DATA[it.companyNumber] || {});
             bpResetCaseData();
             renderScreen(0);
         }
@@ -8439,19 +8705,20 @@
             const fs = fsEnv && fsEnv.status === 'ok' ? fsEnv.data : null;
             let fsCards = '';
             if (!fsEnv) {
-                fsCards = '<div class="bp-card"><p class="bp-card-title">First-stage Barclays data</p><div class="skel" style="width:60%"></div><div class="skel" style="width:40%"></div></div>';
+                fsCards = '<div class="bp-card"><p class="bp-card-title">Barclays Companies House - Equifax enriched query</p><div class="skel" style="width:60%"></div><div class="skel" style="width:40%"></div></div>';
             } else if (!fs) {
-                fsCards = `<div class="bp-card bp-card--muted"><p class="bp-card-title">First-stage Barclays data ${bpChips(fsEnv)}</p>
+                fsCards = `<div class="bp-card bp-card--muted"><p class="bp-card-title">Barclays Companies House - Equifax enriched query ${bpChips(fsEnv)}</p>
                     <p class="bp-hint" style="margin:0;">${bpEsc(fsEnv.note || 'Not available.')}</p></div>`;
             } else {
-                const q = fs.companiesHouseDataQuery, bt = fs.businessTargetter, al = fs.addressLookup, ce = fs.customerEntered;
-                if (q) fsCards += `<div class="bp-card"><p class="bp-card-title">CH Data Query (Equifax-enriched) ${bpChips(fsEnv)}</p>
+                const q = fs.companiesHouseDataQuery, bt = fs.businessTargetter, al = fs.addressLookup;
+                if (q) fsCards += `<div class="bp-card"><p class="bp-card-title">Barclays Companies House - Equifax enriched query ${bpChips(fsEnv)}</p>
                     ${bpKv('Trading address', bpAddrText((q.tradingAddresses || [])[0]))}
                     ${bpKv('Same reg. & trading addr.', q.sameRegisteredAndTradingAdd)}
                     ${bpKv('Trades outside UK', q.tradeOutsideUK)}
                     ${bpKv('Expected turnover', q.expAnnualTurnover)}
                     ${bpKv('County court judgments', String(q.currCCJNumber))}
-                    ${bpKv('Key officials', (q.keyOfficials || []).map(o => o.keyOffFirstName + ' ' + o.keyOffLastName))}
+                    ${bpKv('Shareholders', (q.shareholders || []).map(s => s.name + (s.holdingPercent != null ? ' — ' + s.holdingPercent + '%' : '') + (s.shareClass ? ' (' + s.shareClass + ')' : '')))}
+                    ${bpKv('Issued shares', q.issuedShares != null ? Number(q.issuedShares).toLocaleString('en-GB') : '')}
                     ${fsEnv.fixture ? '' : `<div class="evi-meta"><button type="button" class="evi-link" onclick="bpShowRaw('case','firststage','First-stage data — raw payload')">View raw payload</button></div>`}</div>`;
                 if (bt) { const m = bt.match || {};
                     fsCards += `<div class="bp-card"><p class="bp-card-title">Business Targetter (sole traders) ${bpChips(fsEnv)}</p>
@@ -8460,24 +8727,36 @@
                     ${bpKv('SIC', m.sicinformation ? m.sicinformation.siccode + ' — ' + m.sicinformation.description : '')}
                     ${bpKv('Location', bpAddrText(m.businessLocation))}
                     ${fsEnv.fixture ? '' : `<div class="evi-meta"><button type="button" class="evi-link" onclick="bpShowRaw('case','firststage','First-stage data — raw payload')">View raw payload</button></div>`}</div>`; }
-                if (al) fsCards += `<div class="bp-card"><p class="bp-card-title">Address Lookup ${bpChips(fsEnv)}</p>
+                if (al) fsCards += `<div class="bp-card"><p class="bp-card-title">Barclays address query ${bpChips(fsEnv)}</p>
                     ${bpKv('Matched address', bpAddrText(al.matchedAddress))}
                     ${bpKv('Address type', al.addressType)}
                     ${bpKv('UPRN', al.uprn)}</div>`;
-                if (ce) fsCards += `<div class="bp-card"><p class="bp-card-title">Customer-entered data ${bpChips(fsEnv)}</p>
-                    ${bpKv('Business type', ce.businessType)}
-                    ${bpKv('Trading address', bpAddrText(ce.tradingAddress))}
-                    ${bpKv('Expected turnover', ce.expectedAnnualTurnover)}
-                    ${bpKv('Trading since', ce.tradingStartDate)}</div>`;
+            }
+            // Customer-entered data — captured directly in-app during onboarding,
+            // so (unlike First-stage Barclays data above) it can exist even for a
+            // free-search case with no internal Barclays API record. Sourced from
+            // caseInfo directly, not the first-stage fixture. Deliberately excludes
+            // anything that came FROM Companies House/Business Targetter (shown in
+            // their own cards above) and anything not useful for assessing a
+            // prefill answer (home address, contact details, loan details).
+            let customerCards = '';
+            if (c.customerTradingAddress) {
+                const demoChip = '<span class="chip chip--info" title="Demo data">Demo</span>';
+                customerCards = `
+                    <div class="bp-card"><p class="bp-card-title">Customer entered data ${demoChip}</p>
+                        ${bpKv('Type of business', c.businessType)}
+                        ${bpKv('Sector', c.subSector)}${bpKv('BIC code', c.bicCode)}
+                        ${bpKv('Trading address', bpAddrText(c.customerTradingAddress))}
+                        ${bpKv('Expected turnover', c.turnover)}${bpKv('Expenditure', c.expenditure)}
+                        ${bpKv('Trading since', c.tradingStart)}
+                    </div>`;
             }
             return `
-                <p class="bp-hint" style="margin:0 0 16px; font-size:15px; line-height:21px;">Data collected during onboarding, from APIs and customer entries. Prefill answers are cross-checked against this baseline.</p>
-                <div class="bp-card"><p class="bp-card-title">Business under review <span class="chip ${c.origin === 'demo' ? 'chip--info">Demo case' : 'chip--ok">Your search'}</span></p>
+                <p class="bp-hint" style="margin:0 0 16px; font-size:15px; line-height:21px;">Data collected during onboarding.<br>Prefill answers are cross-checked against this baseline.</p>
+                <div class="bp-card"><p class="bp-card-title">Business under review</p>
                     ${bpKv('Business', c.companyName)}${bpKv('Company number', c.companyNumber)}${bpKv('Business type', c.businessType)}
                 </div>
-                <div class="bp-card"><p class="bp-card-title">Companies House ${c.companyNumber ? bpChips(p) : '<span class="chip chip--muted">Not applicable</span>'}</p>${chBody}
-                    ${(c.companyNumber && !(p && p.fixture)) ? `<div class="evi-meta"><button type="button" class="evi-link" onclick="bpShowRaw('case','chProfile','Companies House — raw payload')">View raw payload</button></div>` : ''}
-                </div>
+                ${customerCards}
                 ${fsCards}`;
         }
 
@@ -8624,9 +8903,13 @@
                 { id: 'proxyStatus', type: 'html', html: () => bpProxyStatusHtml() },
                 {
                     id: 'dataMode', type: 'radio', label: 'Data mode', options: ['Live', 'Cached'],
+                    // Live only makes sense once a proxy is confirmed reachable — with
+                    // none reachable there's nothing to query live, so the option is
+                    // hidden entirely rather than offered and silently ignored.
+                    dynamicOptions: () => bpProxyOk() ? ['Live', 'Cached'] : ['Cached'],
                     helpText: {
                         title: 'What does this affect?', linkText: 'What does this affect?',
-                        intro: '<span class="drawer-label">Live:</span> query the real sources through the local proxy; each success is snapshotted to the cache.<br><span class="drawer-label">Cached:</span> serve only saved snapshots — demo-safe with no network.<br><br>Missing API keys automatically fall back to cache/fixtures, labelled on every evidence card. Constructed cases (B and C) always run on fixtures regardless of this setting.'
+                        intro: '<span class="drawer-label">Live:</span> query the real sources through the local proxy; each success is snapshotted to the cache.<br><span class="drawer-label">Cached:</span> serve only saved snapshots — demo-safe with no network, and the only option offered when no proxy is reachable.<br><br>Missing API keys automatically fall back to cache/fixtures, labelled on every evidence card. Constructed cases (B and C) always run on fixtures regardless of this setting.'
                     }
                 },
             ]
@@ -8680,7 +8963,7 @@
 
         resetAllFields = function () {
             for (const key in formData) { delete formData[key]; }
-            formData['dataMode'] = 'Live';
+            formData['dataMode'] = 'Cached';
             formData['demoCase'] = '';
             prefillState.caseInfo = null;
             prefillState.searchResults = [];
@@ -8691,7 +8974,7 @@
         };
 
         window.addEventListener('DOMContentLoaded', function () {
-            formData['dataMode'] = 'Live';
+            formData['dataMode'] = 'Cached';
             formData['demoCase'] = '';
             bpRefreshHealth();
             renderScreen(0);
