@@ -7298,9 +7298,8 @@
             const endpoint = BP_CACHE_ENDPOINTS[path];
             if (!endpoint) return { source: path, status: 'proxy_offline', error: 'No static fallback for this source.' };
             try {
-                const r = await fetch('data/cache/' + bpCacheKey(endpoint, params) + '.json');
-                if (!r.ok) throw new Error('not found');
-                const env = await r.json();
+                const url = 'data/cache/' + bpCacheKey(endpoint, params) + '.json';
+                const env = bpEmbeddedGet(url) || await fetch(url).then(r => { if (!r.ok) throw new Error('not found'); return r.json(); });
                 env.cached = true;
                 return env;
             } catch (e) {
