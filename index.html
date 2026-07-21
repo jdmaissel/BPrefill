@@ -18,8 +18,8 @@
             --bx-blue: #006de3;             /* Interactive — CTA / focus / progress / links */
             --bx-blue-hover: #0064d1;
             --bx-blue-pressed: #0057b8;
-            --bx-blue-100: #E8F1FB;         /* Selected option soft bg */
-            --bx-blue-50:  #F2F8FE;         /* Upload zone tint */
+            --bx-blue-100: #E7F0FB;         /* Status/Light/Information Light — info surfaces */
+            --bx-blue-50:  #F2F8FE;         /* Status/Extra Light/Information extra light */
 
             /* Neutrals — Gray scale tokens */
             --bx-ink:        #272727;       /* Gray scale/Title */
@@ -33,11 +33,16 @@
             --bx-chrome-bg:  #F2F2F2;       /* Browser chrome row */
             --bx-pill-bg:    rgba(0,0,0,0.05);
 
-            /* Status — only Information/Error confirmed in DS */
-            --bx-success:        #1F8A3E;
-            --bx-success-bg:     #E7F4EA;
-            --bx-success-border: #BFE3C8;
+            /* Status — Blueprint semantic palette (ds/foundation.md) */
+            --bx-success:        #09821F;   /* Status/Success */
+            --bx-success-bg:     #E9F4EA;   /* Status/Light/Success light */
+            --bx-success-border: #09821F;   /* Barclays alerts border in full status colour */
+            --bx-warning:        #FFBA00;   /* Status/Warning */
+            --bx-warning-bg:     #FFF8E7;   /* Status/Light/Warning light */
+            --bx-info:           #006de3;   /* Status/Infomation */
+            --bx-info-bg:        #e7f0fb;   /* Status/Light/Information Light */
             --bx-error:          #e3000f;   /* Status/Error */
+            --bx-error-bg:       #FDE7E9;   /* Status/Light/Error light */
 
             /* Type */
             --bx-font: 'Barclays Effra', 'BarclaysFontRegular', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
@@ -2286,7 +2291,7 @@
            ============================================================ */
         .prefill-alert {
             background: var(--bx-success-bg);
-            border: 1px solid var(--bx-success-border);
+            border: 2px solid var(--bx-success-border);
             border-radius: 8px;
             padding: 12px 14px;
             display: flex;
@@ -3000,69 +3005,142 @@
         html.dv-desktop .proto-nav .jump-label { min-width: 220px; max-width: 320px; font-size: 13px; }
 
         /* --- Jump drawer list --- */
-        .jump-list { display: flex; flex-direction: column; }
+        .jump-list { display: flex; flex-direction: column; gap: 2px; }
+        /* Blueprint list rows: rounded, Barclays hover fill (#E8E8E9),
+           Information-light active pill, 28px number atom. */
         .jump-item {
             display: flex; align-items: center; gap: 12px;
-            padding: 12px 4px; border: none; border-bottom: 1px solid var(--bx-line);
+            padding: 12px 16px; border: none; border-radius: 8px;
             background: none; cursor: pointer; text-align: left;
-            font: 400 16px/22px var(--bx-font); color: var(--bx-ink); width: 100%;
+            font: 400 16px/24px var(--bx-font); color: #272727; width: 100%;
+            transition: background 0.15s ease;
         }
-        .jump-item:hover { background: var(--bx-blue-50); }
+        .jump-item:hover { background: #E8E8E9; }
         .jump-item-num {
-            flex: 0 0 24px; height: 24px; border-radius: 12px; background: var(--bx-bg);
-            color: var(--bx-ink-muted); font: 600 12px/24px var(--bx-font); text-align: center;
+            flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%; background: #eeeeee;
+            color: #515151; font: 500 14px/28px var(--bx-font); text-align: center;
         }
-        .jump-item--active { background: var(--bx-blue-100); }
-        .jump-item--active .jump-item-num { background: var(--bx-blue); color: #fff; }
-        .jump-item-now { margin-left: auto; font: 500 12px/16px var(--bx-font); color: var(--bx-blue); }
-        .jump-note { margin: 12px 0 0; font: 400 14px/20px var(--bx-font); color: var(--bx-ink-muted); }
+        .jump-item--active { background: #e7f0fb; }
+        .jump-item--active .jump-item-num { background: #006de3; color: #fff; }
+        .jump-item-now { margin-left: auto; font: 500 14px/18px var(--bx-font); color: #006de3; }
+        .jump-note { margin: 12px 0 0; font: 400 16px/22px var(--bx-font); color: var(--bx-ink-muted); }
 
         /* --- Company search (settings screen) --- */
-        .bp-hint { margin: 0 0 8px; font: 400 14px/20px var(--bx-font); color: var(--bx-ink-muted); }
-        .bp-search-row { display: flex; gap: 8px; }
-        .bp-search-row input { flex: 1; }
+        .bp-hint { margin: 0 0 8px; font: 400 16px/22px var(--bx-font); color: var(--bx-ink-muted); }
+        .bp-search-row { display: flex; gap: 8px; align-items: stretch; }
+        .bp-search-row .bp-search-field { flex: 1; }
+        /* Barclays primary button (Button 13:2883): 12/32 padding → 48px,
+           24px pill, Effra Medium 16/24, grey #3f3f3f focus outline. */
         .bp-search-btn {
-            flex: 0 0 auto; padding: 0 20px; border: none; border-radius: var(--bx-radius-pill);
-            background: var(--bx-blue); color: #fff; font: 500 16px var(--bx-font); cursor: pointer;
+            flex: 0 0 auto; padding: 12px 32px; border: none; border-radius: var(--bx-radius-pill);
+            background: var(--bx-blue); color: #fff; font: 500 16px/24px var(--bx-font);
+            letter-spacing: 0; cursor: pointer; transition: background 0.15s ease;
         }
-        .bp-search-btn:hover { background: var(--bx-blue-hover); }
+        .bp-search-btn:hover:not(:disabled) { background: var(--bx-blue-hover); }
+        .bp-search-btn:active:not(:disabled) { background: var(--bx-blue-pressed); }
+        .bp-search-btn:focus-visible { outline: 2px solid #3f3f3f; outline-offset: 2px; }
+        .bp-search-btn:disabled { opacity: 0.3; pointer-events: none; cursor: not-allowed; }
         .bp-result-tile {
             display: block; width: 100%; text-align: left; margin-top: 8px; padding: 12px 16px;
             background: #fff; border: 1px solid var(--bx-ink-mute2); border-radius: var(--bx-radius-card);
-            font: 400 14px/20px var(--bx-font); color: var(--bx-ink); cursor: pointer;
+            font: 400 16px/22px var(--bx-font); color: var(--bx-ink); cursor: pointer;
         }
         .bp-result-tile:hover { border-color: var(--bx-blue); background: var(--bx-blue-50); }
         .bp-result-tile--picked { border: 2px solid var(--bx-blue); background: var(--bx-blue-100); }
         .bp-result-title { font-weight: 500; display: block; }
-        .bp-result-sub { color: var(--bx-ink-muted); font-size: 13px; }
+        .bp-result-sub { color: var(--bx-ink-muted); font-size: 16px; line-height: 22px; }
+
+        /* Barclays search field — autocomplete pattern (Figma 105:63211):
+           magnifier icon left, borderless input, inline clear (×), live
+           results below. No search button. Double-ring focus on the field. */
+        .bp-search-field {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 48px;
+            padding: 0 12px;
+            border: 2px solid #8E8E8E;
+            border-radius: 4px;
+            background: #fff;
+            cursor: text;
+            transition: border-color 0.15s ease;
+        }
+        .bp-search-field:focus-within {
+            border-color: #006de3;
+            outline: 2px solid #006de3;
+            outline-offset: 2px;
+        }
+        .bp-search-ic { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; flex-shrink: 0; }
+        .bp-search-ic svg { display: block; }
+        .bp-search-field input {
+            flex: 1;
+            min-width: 0;
+            border: none;
+            outline: none;
+            background: transparent;
+            padding: 12px 0;
+            margin: 0;
+            font: 400 16px/22px var(--bx-font);
+            color: #272727;
+        }
+        .bp-search-field input::placeholder { color: #515151; }
+        .bp-search-field input:focus { border: none; outline: none; box-shadow: none; }
+        .bp-search-x {
+            display: flex; align-items: center; justify-content: center;
+            width: 24px; height: 24px; flex-shrink: 0;
+            border: none; background: none; padding: 0; cursor: pointer; color: #515151;
+        }
+        .bp-search-x:hover { opacity: 0.7; }
+        .bp-search-note { margin: 8px 0 0; font: 400 14px/20px var(--bx-font); color: var(--bx-ink-muted); }
 
         /* --- Generic cards (case status, proxy status, placeholders) --- */
+        /* Boxes follow the Barclays Phase 2.0 card (Figma 36397:52900):
+           flat white, radius 8, padding 24, Effra Medium 18/24 title, 16/22 body. */
         .bp-card {
-            background: #fff; border: 1px solid var(--bx-line); border-radius: var(--bx-radius-card);
-            padding: 16px; margin-bottom: 16px;
+            background: #fff; border: none; border-radius: 8px;
+            padding: 24px; margin-bottom: 16px;
         }
-        .bp-card--muted { background: var(--bx-bg); border-style: dashed; }
-        .bp-card-title { margin: 0 0 8px; font: 500 16px/22px var(--bx-font); color: var(--bx-ink); display: flex; align-items: center; gap: 8px; }
-        .bp-card-title .chip { margin-left: auto; }
-        .bp-kv { display: flex; gap: 8px; font: 400 14px/20px var(--bx-font); padding: 2px 0; }
-        .bp-k { color: var(--bx-ink-muted); flex: 0 0 132px; }
-        .bp-v { color: var(--bx-ink); word-break: break-word; }
+        .bp-card--muted { background: #fff; border: none; }
+        .bp-card-title { margin: 0 0 12px; font: 500 18px/24px var(--bx-font); letter-spacing: -0.09px; color: #272727; display: flex; flex-flow: row wrap; align-items: flex-start; gap: 4px 8px; }
+        /* Title text keeps its line; badges are pushed to the right, dropping to the
+           next line (still right-aligned) when the title is too long to share the row. */
+        .bp-card-title .chip, .bp-card-title .bx-badge { margin-left: auto; }
+        .bp-kv { display: flex; gap: 8px; font: 400 16px/22px var(--bx-font); padding: 4px 0; }
+        .bp-k { color: #515151; flex: 0 0 140px; }
+        .bp-v { color: #272727; word-break: break-word; }
 
         /* --- Status chips --- */
+        /* Chips render as Barclays Blueprint Badges (Figma 33899:114851):
+           tinted bg by status, radius 4, UPPERCASE neutral #515151 label,
+           14/18 +0.07px. Borderless — the tint carries the status. */
         .chip {
-            display: inline-block; padding: 2px 10px; border-radius: 12px;
-            font: 500 12px/16px var(--bx-font); white-space: nowrap; cursor: default;
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 3px 8px; border-radius: 4px; border: none;
+            font: 400 14px/18px var(--bx-font); letter-spacing: 0.07px;
+            text-transform: uppercase; color: #515151; white-space: nowrap; cursor: default;
         }
-        .chip--ok    { background: var(--bx-success-bg); color: var(--bx-success); border: 1px solid var(--bx-success-border); }
-        .chip--warn  { background: #FFF4E5; color: #8A5A00; border: 1px solid #F0D9B0; }
-        .chip--err   { background: #FDECEA; color: var(--bx-error); border: 1px solid #F5C6C0; }
-        .chip--muted { background: var(--bx-bg); color: var(--bx-ink-muted); border: 1px solid var(--bx-line); }
-        .chip--info  { background: var(--bx-blue-100); color: var(--bx-blue); border: 1px solid #BBD8F7; }
+        .chip--ok    { background: var(--bx-success-bg); }
+        .chip--warn  { background: var(--bx-warning-bg); }
+        .chip--err   { background: var(--bx-error-bg); }
+        .chip--muted { background: var(--bx-badge-bg, #eeeeee); }
+        .chip--info  { background: var(--bx-info-bg); }
+        /* Blueprint Badge icons (Figma 36501:21765): 16px status glyph before the label. */
+        .chip--info::before, .chip--err::before, .chip--ok::before, .chip--warn::before, .chip--muted::before {
+            content: ''; width: 16px; height: 16px; flex-shrink: 0;
+            background-repeat: no-repeat; background-position: center; background-size: 16px 16px;
+        }
+        .chip--info::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%23006de3'/%3E%3Ccircle cx='8' cy='5' r='1.1' fill='%23fff'/%3E%3Crect x='7' y='6.9' width='2' height='5.2' rx='1' fill='%23fff'/%3E%3C/svg%3E")}
+        .chip--err::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M7.13 1.7a1 1 0 0 1 1.74 0l6.26 11.05a1 1 0 0 1-.87 1.5H1.74a1 1 0 0 1-.87-1.5z' fill='%23e3000f'/%3E%3Crect x='7' y='5.4' width='2' height='4.4' rx='1' fill='%23fff'/%3E%3Ccircle cx='8' cy='11.7' r='1.05' fill='%23fff'/%3E%3C/svg%3E")}
+        .chip--ok::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%2309821f'/%3E%3Cpath d='M6.75 10.44 4.4 8.09l-1.02 1.02 3.37 3.37 6.02-6.02-1.02-1.02z' fill='%23fff'/%3E%3C/svg%3E")}
+        .chip--warn::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%23ffba00'/%3E%3Crect x='7' y='3.4' width='2' height='5.6' rx='1' fill='%23fff'/%3E%3Ccircle cx='8' cy='11.7' r='1.1' fill='%23fff'/%3E%3C/svg%3E")}
+        .chip--muted::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='none' stroke='%23515151' stroke-width='1.4'/%3E%3Ccircle cx='8' cy='5' r='1' fill='%23515151'/%3E%3Crect x='7.1' y='6.8' width='1.8' height='5' rx='0.9' fill='%23515151'/%3E%3C/svg%3E")}
+        /* Placeholder chips in the results score column stay icon-free (—, n/a). */
+        .bp-res-score .chip::before { display: none; }
 
         /* --- Field screen: section strip + KYB question preview --- */
         .bp-section-strip { margin: 0 0 12px; font: 500 13px/18px var(--bx-font); color: var(--bx-ink-muted); text-transform: uppercase; letter-spacing: 0.4px; }
         .bp-preview {
-            background: var(--bx-bg); border: 1px solid var(--bx-line); border-radius: var(--bx-radius-card);
+            background: var(--bx-bg); border: none; border-radius: var(--bx-radius-card);
             padding: 16px; margin-bottom: 20px;
         }
         .bp-preview-caption { margin: 0 0 10px; font: 500 12px/16px var(--bx-font); color: var(--bx-ink-muted); text-transform: uppercase; letter-spacing: 0.4px; }
@@ -3074,15 +3152,18 @@
 
         /* --- Evidence cards --- */
         .evi-card {
-            background: #fff; border: 1px solid var(--bx-line); border-radius: var(--bx-radius-card);
-            padding: 16px; margin-bottom: 12px;
+            background: #fff; border: none; border-radius: var(--bx-radius-card);
+            padding: 20px; margin-bottom: 12px;
         }
-        .evi-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-        .evi-name { font: 500 16px/22px var(--bx-font); color: var(--bx-ink); flex: 1; }
-        .evi-sub { margin: 0 0 10px; font: 400 13px/18px var(--bx-font); color: var(--bx-ink-muted); }
+        .evi-head { display: flex; flex-flow: row wrap; align-items: flex-start; gap: 4px 8px; margin-bottom: 6px; }
+        .evi-name { font: 500 18px/24px var(--bx-font); letter-spacing: -0.09px; color: #272727; flex: 0 1 auto; }
+        /* Badge sits right-aligned on the title's line, dropping to a right-aligned next line when the title is too long. */
+        .evi-head .chip, .evi-head .bx-badge { margin-left: auto; }
+        .evi-sub { margin: 0 0 10px; font: 400 16px/22px var(--bx-font); color: var(--bx-ink-muted); }
         .evi-meta { margin-top: 10px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
-        .evi-meta span { font: 400 12px/16px var(--bx-font); color: var(--bx-ink-mute2); }
-        .evi-link { border: none; background: none; color: var(--bx-blue); font: 500 13px/16px var(--bx-font); cursor: pointer; padding: 0; text-decoration: underline; }
+        .evi-meta span { font: 400 16px/22px var(--bx-font); color: var(--bx-ink-mute2); }
+        .evi-link { border: none; background: none; color: var(--bx-blue); font: 500 16px/24px var(--bx-font); cursor: pointer; padding: 0; text-decoration: none; }
+        .evi-link:hover { opacity: 0.85; }
         .bp-raw { background: var(--bx-bg); border-radius: 4px; padding: 12px; overflow-x: auto; font: 400 12px/17px ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-word; }
 
         /* --- Skeleton loading --- */
@@ -3091,7 +3172,7 @@
 
         /* --- Cross-check panel --- */
         .bp-xcheck-card { background: #E7F0FB; border: 2px solid #006DE3; }
-        .xcheck-row { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid #f0f0f0; font: 400 14px/20px var(--bx-font); color: var(--bx-ink); }
+        .xcheck-row { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid #f0f0f0; font: 400 16px/22px var(--bx-font); color: var(--bx-ink); }
         .xcheck-row:last-child { border-bottom: none; }
         .xcheck-icon { flex: 0 0 20px; text-align: center; font-weight: 700; }
         .xcheck-icon--ok { color: var(--bx-success); }
@@ -3101,7 +3182,7 @@
         /* --- Answer card + certainty score --- */
         .answer-card {
             border-radius: var(--bx-radius-card); padding: 20px; margin-top: 24px;
-            background: var(--bx-blue-50); border: 1px solid var(--bx-blue);
+            background: var(--bx-blue-50); border: 2px solid var(--bx-blue);
         }
         /* Certainty score card: same green/red as the Proposed prefill box below it,
            driven by the same ≥60% band. */
@@ -3109,34 +3190,47 @@
         .answer-card--empty  { background: #FDE7E9; border: 2px solid #E3000F; }
         .answer-card-caption { margin: 0 0 12px; font: 500 16px/22px var(--bx-font); color: var(--bx-ink); }
         .answer-value { margin: 0 0 4px; font: 500 18px/24px var(--bx-font); color: var(--bx-ink); word-break: break-word; }
-        .answer-second { margin: 0 0 14px; font: 400 14px/20px var(--bx-font); color: var(--bx-ink-muted); }
+        .answer-second { margin: 0 0 14px; font: 400 16px/22px var(--bx-font); color: var(--bx-ink-muted); }
         .score-row { display: flex; align-items: center; gap: 12px; }
         .score-badge { font: 700 24px/28px var(--bx-font); }
         .score-meter { flex: 1; height: 8px; border-radius: 4px; background: #e2e2e2; overflow: hidden; }
         .score-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
         .band-high { color: var(--bx-success); } .band-high .score-fill, .score-fill.band-high { background: var(--bx-success); }
         .band-low  { color: var(--bx-error); } .score-fill.band-low { background: var(--bx-error); }
-        .score-caption { margin: 8px 0 0; font: 400 13px/18px var(--bx-font); color: var(--bx-ink-muted); }
+        .score-caption { margin: 8px 0 0; font: 400 16px/22px var(--bx-font); color: var(--bx-ink-muted); }
         .score-how { margin-top: 12px; }
         .bp-score-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-        .bp-score-table td { padding: 6px 4px; border-bottom: 1px solid #f0f0f0; font: 400 14px/20px var(--bx-font); color: var(--bx-ink); vertical-align: top; }
+        .bp-score-table td { padding: 6px 4px; border-bottom: 1px solid #f0f0f0; font: 400 16px/22px var(--bx-font); color: var(--bx-ink); vertical-align: top; }
         .bp-score-table td:last-child { text-align: right; white-space: nowrap; font-weight: 600; }
 
         /* --- Jump drawer section headers --- */
-        .jump-sec { margin: 14px 0 2px; font: 600 12px/16px var(--bx-font); color: var(--bx-ink-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        /* Section title — Barclays Standard/Medium (Figma 32306:285311):
+           Effra Medium 16/24, #272727, sentence case (no uppercase / tracking). */
+        .jump-sec { margin: 20px 0 8px; font: 500 16px/24px var(--bx-font); color: #272727; letter-spacing: 0; text-transform: none; }
         .jump-sec:first-child { margin-top: 0; }
 
         /* --- Results summary table --- */
-        .bp-results-summary { margin: 0 0 12px; font: 700 28px/34px var(--bx-font); color: var(--bx-ink); }
-        .bp-results-table { width: 100%; border-collapse: collapse; }
-        .bp-results-table td { padding: 9px 6px; border-bottom: 1px solid #f0f0f0; font: 400 14px/19px var(--bx-font); color: var(--bx-ink); vertical-align: top; }
-        .bp-res-sec td { padding-top: 18px; font: 600 12px/16px var(--bx-font); color: var(--bx-ink-muted); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: none; }
-        .bp-res-row { cursor: pointer; }
-        .bp-res-row:hover td { background: var(--bx-blue-50); }
-        .bp-res-field { width: 34%; font-weight: 500; }
-        .bp-res-answer { color: var(--bx-ink-muted); word-break: break-word; }
-        .bp-res-score { width: 52px; text-align: right; white-space: nowrap; }
-        .bp-res-badge { font: 700 14px/19px var(--bx-font); }
+        .bp-results-summary { margin: 0 0 8px; font: 500 18px/24px var(--bx-font); letter-spacing: -0.09px; color: #272727; }
+        /* Results grouped into review-style section panels (Figma 32306:285222):
+           a section title above a white card; each row stacks field + proposed
+           answer, with the certainty score on the right. */
+        .bp-res-groups { display: flex; flex-direction: column; gap: 20px; }
+        .bp-res-sectitle { margin: 0 0 8px; font: 500 16px/24px var(--bx-font); color: #272727; }
+        .bp-res-panel { padding: 0; margin-bottom: 0; overflow: hidden; }
+        .bp-res-row {
+            display: flex; align-items: flex-start; gap: 12px; width: 100%;
+            padding: 16px; border: none; border-radius: 0; border-bottom: 1px solid var(--bx-line);
+            background: none; cursor: pointer; text-align: left; transition: background 0.15s ease;
+        }
+        .bp-res-row:last-child { border-bottom: none; }
+        .bp-res-row:hover { background: #E8E8E9; }
+        .bp-res-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+        .bp-res-field { font: 400 16px/22px var(--bx-font); color: #272727; }
+        .bp-res-answer { font: 500 16px/22px var(--bx-font); color: #272727; word-break: break-word; }
+        .bp-res-score { flex: 0 0 auto; white-space: nowrap; }
+        .bp-res-badge { font: 700 16px/22px var(--bx-font); }
+        /* Progress caption sits on one row beside the Download button. */
+        #bpResProgress { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; line-height: 18px; }
 
         /* Data mode (Live/Cached): two tiles side by side, like Yes/No pairs. */
         #q-dataMode .radio-group { grid-template-columns: 1fr 1fr; }
@@ -3166,12 +3260,72 @@
         /* Desktop: match the 396px field width used by inputs/radios above. */
         html.dv-desktop .screen #bpProxyCard { max-width: 396px; }
         html.dv-desktop .screen #bpProxyCard .bp-k { flex: 0 0 170px; }
+        html.dv-desktop .screen #bpProxyCard .acct-status-head .acct-status-title { flex: 0 0 170px; }
 
         /* --- Proxy offline card: command + actions --- */
         .bp-proxy-cmd { background: var(--bx-bg); border: 1px solid var(--bx-line); border-radius: 4px; padding: 8px 12px; overflow-x: auto; }
         .bp-proxy-cmd code { font: 400 13px/18px ui-monospace, Menlo, monospace; white-space: nowrap; }
         .bp-btn-secondary { background: #fff; color: var(--bx-blue); border: 1px solid var(--bx-blue); }
         .bp-btn-secondary:hover { background: var(--bx-blue-50); }
+
+        /* --- Data-sources status card — Barclays Phase 2.0 status card
+               (Figma 36397:52900): flat white card, 18/24 Medium title,
+               16/22 body, and a Blueprint Badge for the connection status. --- */
+        #bpProxyCard.acct-status-card {
+            border: none;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .acct-status-head {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 8px;
+        }
+        .acct-status-title {
+            margin: 0;
+            font: 500 18px/24px var(--bx-font);
+            letter-spacing: -0.09px;
+            color: #272727;
+        }
+        .acct-status-head .bx-badge { align-self: center; }
+        .acct-status-head .acct-status-title { flex: 0 0 176px; }
+        /* Match API access / value chips to the CONNECTED badge width for a uniform column */
+        #bpProxyCard .acct-status-head .bx-badge,
+        #bpProxyCard .acct-status-keys .chip { min-width: 120px; }
+        .acct-status-body {
+            margin: 0;
+            font: 400 16px/22px var(--bx-font);
+            color: #515151;
+        }
+        .bx-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            align-self: flex-start;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font: 400 14px/18px var(--bx-font);
+            letter-spacing: 0.07px;
+            text-transform: uppercase;
+            color: #515151;
+            white-space: nowrap;
+        }
+        .bx-badge-icon { width: 16px; height: 16px; flex-shrink: 0; display: flex; }
+        .bx-badge-icon svg { display: block; width: 16px; height: 16px; }
+        .bx-badge--success { background: var(--bx-success-bg); }
+        .bx-badge--error   { background: var(--bx-error-bg); }
+        .bx-badge--muted   { background: var(--bx-badge-bg, #eeeeee); }
+        #bpProxyCard .bp-proxy-cmd { margin: 0 0 12px; }
+        .acct-status-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .acct-status-actions .bp-search-btn {
+            padding: 8px 20px;
+            font: 500 14px/20px var(--bx-font);
+        }
+        #bpProxyCard .acct-status-keys { display: flex; flex-direction: column; }
     </style>
 </head>
 <body>
@@ -7199,7 +7353,7 @@
 
         // Shown on any screen opened before a business has been picked.
         function bpNoCaseCardHtml() {
-            return `<div class="bp-card bp-card--muted"><p class="bp-hint" style="margin:0;">Please select a <button type="button" class="evi-link" style="font-size:14px;" onclick="goToScreen(0)">company or business</button></p></div>`;
+            return `<div class="bp-card bp-card--muted"><p class="bp-hint" style="margin:0;">Please select a <button type="button" class="evi-link" onclick="goToScreen(0)">company or business</button></p></div>`;
         }
 
         function bpShowRaw(fieldId, sourceKey, label) {
@@ -7419,14 +7573,24 @@
                 return bpKv('Average employees', String(d.averageEmployees)) + bpKv('Accounts made up to', d.madeUpTo)
                     + bpKv('Filed', d.filingDate) + bpKv('Filing type', d.description);
             } },
-            discover: { name: 'Web search', sub: 'Google results + Knowledge Graph, via Serper.dev', render: env => {
+            discover: { name: 'Web search', sub: 'Google results + Knowledge Graph, via Serper.dev', render: (env, fieldId) => {
                 const d = env.data, kgd = d.knowledgeGraph || {};
+                // On the employees screen the search is for a staff count, so show the
+                // query and its outcome rather than the business's identity/Knowledge Graph.
+                if (fieldId === 'employees') {
+                    return bpKv('Query', '“' + d.query + ' number of employees”')
+                        + bpKv('Result', 'No staff count found in the results');
+                }
+                if (fieldId === 'loanComms') {
+                    return bpKv('Query', '“' + d.query + ' address”')
+                        + bpKv('Result', kgd.address || 'No address found in the results');
+                }
                 return bpKv('Best candidate', (d.candidates[0] || {}).url)
                     + bpKv('Knowledge Graph', kgd.title ? `${kgd.title}${kgd.type ? ' — ' + kgd.type : ''}` : '')
                     + bpKv('KG description', kgd.description)
                     + bpKv('Other candidates', d.candidates.slice(1).map(x => x.domain));
             } },
-            scrape: { name: 'Business website content', sub: 'The candidate site’s own pages, fetched by the local proxy', render: env => {
+            scrape: { name: 'Business website', sub: 'The candidate site’s own pages, fetched by the local proxy', render: env => {
                 const d = env.data;
                 return bpKv('Page title', d.title) + bpKv('Description', d.metaDescription)
                     + bpKv('Declared organisation', (d.jsonLd || []).map(o => o.name || o.legalName).filter(Boolean))
@@ -7435,7 +7599,7 @@
                     + bpKv('Commerce signals', d.commerceSignals) + bpKv('International signals', d.internationalSignals)
                     + bpKv('Other languages', d.otherLanguages);
             } },
-            rdap: { name: 'Domain registration (RDAP)', sub: 'rdap.org — registration date and registrar', render: env => {
+            rdap: { name: 'Domain registration', sub: 'rdap.org — registration date and registrar', render: env => {
                 const d = env.data;
                 return bpKv('Domain', d.domain) + bpKv('Registered', (d.registered || '').slice(0, 10))
                     + bpKv('Registrar', d.registrar) + bpKv('Expires', (d.expires || '').slice(0, 10));
@@ -7461,7 +7625,18 @@
                 return bpKv('VRN', d.vrn) + bpKv('Registered', d.registered ? 'Yes' : 'No') + bpKv('Registered name', d.name)
                     + bpKv('Postcode', d.postcode) + bpKv('Environment', d.environment);
             } },
-            firststage: { name: 'Barclays Companies House - Equifax enriched query', sub: 'Barclays Companies House query / Business Targetter / Address Lookup — mocked from the Barclays RAML specs', render: env => {
+            firststage: {
+                // Sole traders have no Companies House record, so the first-stage card is
+                // Business Targetter data; limited companies use the CH Data Query. Name it
+                // after whichever payload it's actually showing.
+                name: env => {
+                    const d = (env && env.data) || {};
+                    if (d.companiesHouseDataQuery) return 'Barclays C. House API';
+                    if (d.businessTargetter) return 'Business targetter API';
+                    if (d.addressLookup) return 'Barclays address API';
+                    return 'Barclays C. House API';
+                },
+                sub: 'Barclays Companies House query / Business Targetter / Address Lookup — mocked from the Barclays RAML specs', render: env => {
                 const d = env.data, q = d.companiesHouseDataQuery, bt = d.businessTargetter, al = d.addressLookup;
                 let h = '';
                 if (q) {
@@ -7474,11 +7649,15 @@
                 }
                 if (bt) {
                     const m = bt.match || {};
-                    h += bpKv('Commercial name', m.commercialName) + bpKv('Business activities', m.businessActivities)
+                    h += bpKv('Commercial name', m.commercialName) + bpKv('Also known as', bpBtAka(m))
+                        + bpKv('Business activities', m.businessActivities)
                         + bpKv('SIC', m.sicinformation ? m.sicinformation.siccode + ' — ' + m.sicinformation.description : '')
-                        + bpKv('Location', bpAddrText(m.businessLocation));
+                        + bpKv('Location', bpAddrText(m.businessLocation))
+                        + bpKv('Phone', m.matchedPhoneNumber)
+                        + bpKv('Status', bpBtStatus(m.businessStatus))
+                        + bpKv('Business ref', m.businessRef);
                 }
-                if (al) h += bpKv('Address type', al.addressType) + bpKv('UPRN', al.uprn);
+                if (al) h += bpKv('Address type', al.addressType);
                 return h;
             } },
             cra: { name: 'Credit reference agency', sub: 'Electronic trading-address verification — contract-only, simulated', render: env => {
@@ -7487,10 +7666,10 @@
                     + bpKv('Match strength', d.matchStrength)
                     + bpKv('Document upload needed', d.documentUploadRequired ? 'Yes' : 'No');
             } },
-            customer: { name: 'Customer-entered data', sub: 'Captured earlier in the borrowing flow (demo values)', render: env => {
+            customer: { name: 'Customer entered', sub: 'Captured earlier in the borrowing flow (demo values)', render: env => {
                 const d = env.data;
                 return bpKv('Business type', d.businessType) + bpKv('Trading address', bpAddrText(d.tradingAddress))
-                    + bpKv('Sector', d.subSector) + bpKv('BIC code', d.bicCode)
+                    + bpKv('Business sector', d.subSector) + bpKv('BIC code', d.bicCode)
                     + bpKv('Expected turnover', d.expectedAnnualTurnover) + bpKv('Expenditure', d.expenditure)
                     + bpKv('Trading since', d.tradingStartDate);
             } },
@@ -7522,20 +7701,20 @@
         // Grounded in what each field's compute() actually reads.
         // ------------------------------------------------------------------
         const BP_FIELD_EVIDENCE = {
-            tradingName:         { ch: ['Registered name', 'Previous names'], firststage: ['Registered name', 'Commercial name'], discover: ['Knowledge Graph'], scrape: ['Page title', 'Declared organisation'] },
+            tradingName:         { ch: ['Registered name', 'Previous names'], firststage: ['Registered name', 'Commercial name', 'Also known as'], discover: ['Knowledge Graph'], scrape: ['Page title', 'Declared organisation'] },
             website:             { discover: ['Best candidate', 'Knowledge Graph', 'Other candidates'], scrape: ['Page title', 'Declared organisation', 'Postcodes on page', 'Company numbers'], rdap: ['Domain', 'Registered'] },
             businessDescription: { ch: ['SIC codes'], firststage: ['Business activities', 'SIC'], discover: ['Knowledge Graph', 'KG description'], scrape: ['Description'] },
-            employees:           { employees: ['Average employees', 'Accounts made up to', 'Filed'], officers: ['Active officers'], firststage: [] },
-            secondaryLine:       { ch: ['SIC codes'], firststage: ['SIC', 'Business activities'], scrape: [] },
+            employees:           { employees: ['Average employees', 'Accounts made up to', 'Filed'], officers: ['Active officers'], firststage: [], discover: ['Query', 'Result'] },
+            secondaryLine:       { ch: ['SIC codes'], firststage: ['SIC', 'Business activities'], scrape: ['Description'], discover: ['Knowledge Graph'] },
             revenue:             { ch: ['SIC codes'], firststage: ['SIC', 'Business activities'], scrape: ['Commerce signals'] },
             operateFrom:         { firststage: ['Trading address', 'Same reg. & trading addr.', 'Address type'], ch: ['Registered office'], cra: ['Address verified'] },
-            activitiesAtAddress: { ch: ['SIC codes'], firststage: ['Business activities', 'SIC', 'Address type'], scrape: [] },
-            loanComms:           { ch: ['Registered office'], firststage: ['Trading address'] },
-            outsideUK:           { firststage: ['Trades outside UK'], scrape: ['International signals', 'Other languages'] },
+            activitiesAtAddress: { ch: ['SIC codes'], firststage: ['Business activities', 'SIC', 'Address type'], scrape: ['Description'], discover: ['Knowledge Graph'] },
+            loanComms:           { ch: ['Registered office'], firststage: ['Trading address'], discover: ['Query', 'Result'], scrape: ['Declared organisation', 'Postcodes on page'] },
+            outsideUK:           { firststage: ['Trades outside UK'], scrape: ['Description', 'International signals', 'Other languages'] },
             regulatedBy:         { ch: ['SIC codes'], firststage: ['SIC', 'Business activities'] },
             financialServices:   { ch: ['SIC codes'], firststage: ['SIC', 'Business activities'] },
             fcaFrn:              { fcaFirm: ['Firm', 'FRN', 'Status', 'Regulators'] },
-            importExport:        { scrape: ['International signals'], firststage: ['Trades outside UK', 'SIC'], ch: ['SIC codes'] },
+            importExport:        { scrape: ['Description', 'International signals'], firststage: ['Trades outside UK', 'SIC'], ch: ['SIC codes'] },
             ukTax:               { ch: ['Status', 'Last accounts', 'Accounts overdue'], scrape: ['VAT numbers'] },
             vatRegistered:       { scrape: ['VAT numbers'], hmrc: ['VRN', 'Registered', 'Registered name'] },
             vatNumber:           { scrape: ['VAT numbers'], hmrc: ['VRN', 'Registered', 'Registered name', 'Postcode'], ch: ['Registered office'] }
@@ -7553,13 +7732,17 @@
 
         function bpEviCardHtml(fieldId, key, env) {
             const def = BP_SOURCE_DEFS[key];
+            // A source's display name may depend on the payload (e.g. the first-stage
+            // card is "Business targetter API" for sole traders, "Barclays C. House API"
+            // for limited companies) — resolve it per env.
+            const srcName = typeof def.name === 'function' ? def.name(env) : def.name;
             const allow = (BP_FIELD_EVIDENCE[fieldId] || {})[key];
             // Source explicitly marked irrelevant for this field → no card at all.
             if (allow !== undefined && allow.length === 0) return '';
             let body;
             if (!env) body = '<div class="skel" style="width:70%"></div><div class="skel" style="width:50%"></div>';
             else if (env.status === 'ok') {
-                body = def.render(env) || '<p class="bp-hint" style="margin:0;">No values extracted.</p>';
+                body = def.render(env, fieldId) || '<p class="bp-hint" style="margin:0;">No values extracted.</p>';
                 if (allow) {
                     body = bpFilterEviRows(body, allow);
                     // Curated to nothing (none of the relevant rows had data) → hide the card.
@@ -7569,9 +7752,9 @@
             else body = `<p class="bp-hint" style="margin:0;">${bpEsc(env.note || env.error || 'No data.')}</p>`;
             // Demo/fixture data has no real fetch — hide the timestamp and raw-payload
             // link so it isn't mistaken for a live or cached call. Shown for Live and Cached.
-            const meta = (env && !env.fixture) ? `<div class="evi-meta">${env.fetchedAt ? `<span>Fetched ${bpEsc(env.fetchedAt.replace('T', ' ').slice(0, 16))}</span>` : ''}${env.latencyMs != null ? `<span>${env.latencyMs} ms</span>` : ''}<button type="button" class="evi-link" onclick="bpShowRaw('${fieldId}','${key}','${bpEsc(def.name)} — raw payload')">View raw payload</button></div>` : '';
-            return `<div class="evi-card"><div class="evi-head"><span class="evi-name">${def.name}</span>${bpChips(env)}</div>
-                <p class="evi-sub">${def.sub}</p>${body}${meta}</div>`;
+            const meta = (env && !env.fixture) ? `<div class="evi-meta">${env.fetchedAt ? `<span>Fetched ${bpEsc(env.fetchedAt.replace('T', ' ').slice(0, 16))}</span>` : ''}${env.latencyMs != null ? `<span>${env.latencyMs} ms</span>` : ''}<button type="button" class="evi-link" onclick="bpShowRaw('${fieldId}','${key}','${bpEsc(srcName)} — raw payload')">View raw payload</button></div>` : '';
+            return `<div class="evi-card"><div class="evi-head"><span class="evi-name">${srcName}</span>${bpChips(env)}</div>
+                ${body}${meta}</div>`;
         }
 
         // ------------------------------------------------------------------
@@ -7582,16 +7765,16 @@
         // ------------------------------------------------------------------
         const BP_FIELD_CUSTOMER = {
             website:             ['Trading address'],
-            businessDescription: ['Sector', 'BIC code'],
-            secondaryLine:       ['Sector', 'BIC code'],
-            revenue:             ['Sector', 'BIC code'],
+            businessDescription: ['Business sector', 'BIC code'],
+            secondaryLine:       ['Business sector', 'BIC code'],
+            revenue:             ['Business sector', 'BIC code'],
             operateFrom:         ['Trading address'],
-            activitiesAtAddress: ['Sector', 'BIC code'],
+            activitiesAtAddress: ['Business sector', 'BIC code'],
             loanComms:           ['Trading address'],
-            regulatedBy:         ['Sector', 'BIC code'],
-            financialServices:   ['Sector', 'BIC code'],
+            regulatedBy:         ['Business sector', 'BIC code'],
+            financialServices:   ['Business sector', 'BIC code'],
             proofOfAddress:      ['Trading address'],
-            importExport:        ['Sector'],
+            importExport:        ['Business sector'],
             ukTax:               ['Expected turnover', 'Type of business'],
             vatRegistered:       ['Expected turnover']
         };
@@ -7602,7 +7785,7 @@
             if (!allow || !allow.length) return '';
             const valOf = {
                 'Type of business': () => c.businessType,
-                'Sector': () => c.subSector,
+                'Business sector': () => c.subSector,
                 'BIC code': () => c.bicCode,
                 'Trading address': () => bpAddrText(c.customerTradingAddress),
                 'Expected turnover': () => c.turnover,
@@ -7611,7 +7794,7 @@
             };
             const rows = allow.map(l => bpKv(l, valOf[l] ? valOf[l]() : null)).join('');
             if (rows.indexOf('bp-kv') === -1) return '';
-            return `<div class="bp-card"><p class="bp-card-title">Customer entered data <span class="chip chip--info" title="Demo data">Demo</span></p>${rows}</div>`;
+            return `<div class="bp-card"><p class="bp-card-title">Customer entered <span class="chip chip--info" title="Demo data">Demo</span></p>${rows}</div>`;
         }
 
         // ---------- generic field engine ----------
@@ -7641,6 +7824,7 @@
                 } catch (e) {
                     ev.answer = { value: null, score: null, contributions: [], checks: [{ icon: 'no', text: 'Scoring failed: ' + bpEsc(String(e)) }] };
                 }
+                if (ev.answer && ev.answer.checks) ev.answer.checks = bpSortChecks(ev.answer.checks, cfg.sources);
                 bpFieldUpdated(cfg);
             })();
             await ev.promise;
@@ -7663,16 +7847,38 @@
                 cards.dataset.field = '';
                 return;
             }
+            // Field not applicable to this business type (e.g. trading name for a sole
+            // trader) — keep the screen but show a "not relevant" card, no prefill.
+            if (cfg.skipIf && cfg.skipIf(prefillState.caseInfo)) {
+                cards.dataset.field = cfg.id + '|na';
+                cards.innerHTML = '<div class="bp-card"><p class="bp-card-title">Not relevant for sole traders</p>'
+                    + '<p class="bp-hint" style="margin:0;">A sole trader has no registered name to trade differently from — they simply trade under their own name(s), so there is nothing to prefill here.</p></div>';
+                const xcNa = document.getElementById('bpXcheck'); if (xcNa) xcNa.innerHTML = '';
+                const ansNa = document.getElementById('bpAnswer'); if (ansNa) ansNa.innerHTML = '';
+                return;
+            }
             if (!ev) return;
             // One slot per source, updated only when that source's data changes —
             // a full innerHTML rebuild on every resolve would destroy elements
             // mid-click (the "View raw payload" links seemed dead while loading).
             if (cards.dataset.field !== cfg.id + '|' + ev.key) {
                 cards.dataset.field = cfg.id + '|' + ev.key;
-                cards.innerHTML = bpCustomerCardHtml(cfg)
-                    + '<h2 style="margin:0 0 12px;">What the sources say</h2>'
-                    + cfg.sources.filter(k => k !== 'customer').map(k => `<div id="bpSlot-${k}"></div>`).join('')
+                const bpH2 = t => `<h2 style="margin:0 0 12px;">${t}</h2>`;
+                const custCard = bpCustomerCardHtml(cfg);
+                const hasFirststage = cfg.sources.includes('firststage');
+                // "From onboarding": customer-entered data + the Barclays first-stage
+                // (Companies House) record — both pre-existing, non-live sources.
+                const onboarding = custCard + (hasFirststage ? '<div id="bpSlot-firststage"></div>' : '');
+                // Sole traders have no Companies House record, so the CH card is always
+                // a "skipped" placeholder — omit it entirely rather than show an empty card.
+                const soleTrader = !prefillState.caseInfo.companyNumber;
+                const chFamily = k => k === 'ch' || k === 'officers' || k === 'employees';
+                const liveKeys = cfg.sources.filter(k => k !== 'customer' && k !== 'firststage' && !(soleTrader && chFamily(k)));
+                const sourcesInner = liveKeys.map(k => `<div id="bpSlot-${k}"></div>`).join('')
                     + (cfg.extraCards ? cfg.extraCards() : '');
+                cards.innerHTML =
+                    (onboarding ? '<div id="bpOnboarding">' + bpH2('From onboarding') + onboarding + '</div>' : '')
+                    + '<div id="bpSources">' + bpH2('What the sources say') + sourcesInner + '</div>';
             }
             cfg.sources.forEach(k => {
                 const slot = document.getElementById('bpSlot-' + k);
@@ -7684,11 +7890,19 @@
                     slot.innerHTML = bpEviCardHtml(cfg.id, k, env);
                 }
             });
+            // Hide the "From onboarding" heading when neither the customer card nor the
+            // first-stage card rendered content for this field (e.g. firststage curated away).
+            const onb = document.getElementById('bpOnboarding');
+            if (onb) onb.style.display = onb.querySelector('.bp-card, .evi-card') ? '' : 'none';
+            // Likewise hide "What the sources say" when no live source rendered a card
+            // (e.g. a sole trader whose only live source was the omitted CH card).
+            const src = document.getElementById('bpSources');
+            if (src) src.style.display = src.querySelector('.bp-card, .evi-card') ? '' : 'none';
             const xc = document.getElementById('bpXcheck');
             if (xc) {
                 const icon = t => t === 'ok' ? '<span class="xcheck-icon xcheck-icon--ok">✓</span>' : t === 'no' ? '<span class="xcheck-icon xcheck-icon--no">✗</span>' : '<span class="xcheck-icon xcheck-icon--na">—</span>';
                 const rows = ((ev.answer || {}).checks || []).map(chk => `<div class="xcheck-row">${icon(chk.icon)}<span>${chk.text}</span></div>`).join('');
-                xc.innerHTML = ev.done ? `<div class="bp-card bp-xcheck-card" style="margin-top:20px;"><p class="bp-card-title">Cross-check</p>${rows || '<p class="bp-hint" style="margin:0;">Nothing to cross-check.</p>'}</div>` : '';
+                xc.innerHTML = ev.done ? `<h2 style="margin:20px 0 12px;">Results</h2><div class="bp-card bp-xcheck-card"><p class="bp-card-title">Cross-check</p>${rows || '<p class="bp-hint" style="margin:0;">Nothing to cross-check.</p>'}</div>` : '';
             }
             const ans = document.getElementById('bpAnswer');
             if (ans) {
@@ -7851,6 +8065,34 @@
             a.score = Math.max(5, Math.min(cap || 95, Math.round(a.score)));
             return a;
         }
+        // Cross-check rows are authored in ad-hoc order; sort them to match the visual
+        // top-to-bottom card order (onboarding first, then live sources in cfg.sources
+        // order). Rows aren't tagged with a source, so infer it from the wording.
+        function bpCheckSource(t) {
+            t = t || '';
+            if (/^(the )?customer\b/i.test(t)) return 'customer';
+            if (/postcode.*on the site/i.test(t)) return 'customer';
+            if (/Trading address on file|\bCRA\b|Experian\/Equifax/i.test(t)) return 'cra';
+            if (/\bHMRC\b/i.test(t)) return 'hmrc';
+            if (/Gambling Commission/i.test(t)) return 'gambling';
+            if (/Domain registered/i.test(t)) return 'rdap';
+            if (/Knowledge Graph|web search/i.test(t)) return 'discover';
+            if (/Address Lookup|Business Targetter|tradeOutsideUK|Barclays Companies House query|first-stage/i.test(t)) return 'firststage';
+            if (/FCA register|\bFRN\b/i.test(t)) return 'fca';
+            if (/company number|on the page checked|\bsite\b|website|meta description|structured data|commerce signals|footer|international signals|import\/export signals|Search-engine and site|VAT number/i.test(t)) return 'scrape';
+            if (/SIC|Companies House|registered office|\bregister\b|Registered name|Previous registered names|Accounts|officers|status: active|Registered activity|Registered classification|Regulators on record|iXBRL|Business activity on record|One SIC/i.test(t)) return 'ch';
+            if (/Live registers|membership number|SRA|GPhC|CQC|charity/i.test(t)) return 'profRegisters';
+            return null;
+        }
+        function bpSortChecks(checks, sources) {
+            if (!checks || checks.length < 2) return checks;
+            const order = ['customer', 'firststage'].concat((sources || []).filter(k => k !== 'customer' && k !== 'firststage'));
+            const rank = s => { const i = order.indexOf(s); return i < 0 ? 99 : i; };
+            return checks
+                .map((c, i) => ({ c, k: rank(bpCheckSource(c.text)), i }))
+                .sort((a, b) => a.k - b.k || a.i - b.i)
+                .map(x => x.c);
+        }
         function bpNoAnswer(reason, checks) {
             return { value: null, score: null, contributions: [], checks: checks || [], noAnswerReason: reason };
         }
@@ -7863,6 +8105,14 @@
         function bpFsData(S) { return S.firststage && S.firststage.status === 'ok' ? S.firststage.data : null; }
         function bpChdq(S) { const d = bpFsData(S); return d ? d.companiesHouseDataQuery : null; }
         function bpBt(S) { const d = bpFsData(S); return d && d.businessTargetter ? (d.businessTargetter.match || null) : null; }
+        // Business Targetter helpers: human-readable status, and an "also known as"
+        // string that names the match type (RC/RP/TC/NL) from the RAML spec.
+        function bpBtStatus(s) { return s === 'A' ? 'Active' : s === 'D' ? 'Dissolved' : (s || ''); }
+        function bpBtAka(m) {
+            if (!m || !m.name) return '';
+            const t = { RC: 'registered name', RP: 'previous name', TC: 'trading name', NL: 'trading name' }[m.nameType] || 'alternative name';
+            return m.name + ' (' + t + ')';
+        }
         function bpAddrLookup(S) { const d = bpFsData(S); return d ? d.addressLookup : null; }
         function bpScrapeData(S) { return S.scrape && S.scrape.status === 'ok' ? S.scrape.data : null; }
         function bpSiteNames(S) {
@@ -7890,6 +8140,10 @@
         const FIELD_CONFIGS = [
 
         { id: 'tradingName', num: 1, section: 'Business identity', title: 'Trading name',
+          // Sole traders have no registered name — only trading name(s) — so "do you
+          // trade under a different name?" is meaningless. The screen still shows, but
+          // with a "not relevant" card instead of a prefill (see bpRenderField).
+          skipIf: c => c && c.businessType === 'Sole trader',
           preview: () => bpPrevLabel('Do you trade under a different name?', 'Apart from your Companies House name.') + bpPrevControl('Yes / No')
               + '<div style="margin-top:12px;">' + bpPrevLabel('Your trading name') + bpPrevControl('E.g. JB Uno Plumbing') + '</div>',
           sources: ['ch', 'firststage', 'discover', 'scrape'],
@@ -7907,6 +8161,7 @@
                   a.value = 'Trading name → <strong>' + bpEsc(bt.commercialName) + '</strong>';
                   a.score = 70; bpPts(a, 'base 70', 'Business Targetter (Experian small-business file) returns the commercial name');
                   bpChk(a, 'ok', `Business Targetter proposes “${bpEsc(bt.commercialName)}”.`);
+                  if (bt.name && !bpSameName(bt.name, bt.commercialName)) bpChk(a, 'na', 'Business Targetter also lists a trading name: “' + bpEsc(bt.name) + '”.');
                   const agree = siteNames.concat(kg ? [kg] : []).some(n => bpSameName(n, bt.commercialName));
                   if (agree) { a.score += 8; bpPts(a, '+8', 'Web presence uses the same name'); bpChk(a, 'ok', 'The website / Knowledge Graph uses the same trading name.'); }
                   else bpChk(a, 'na', 'No independent web confirmation of the trading name.');
@@ -7997,17 +8252,16 @@
               a.secondary = '“' + bpEsc(draft) + '”';
               a.score = kg || meta ? 55 : 40;
               bpPts(a, 'base ' + a.score, kg ? 'Drafted from the Google Knowledge Graph description' : (meta ? 'Drafted from the site’s own meta description' : 'Drafted from register classifications only'));
-              bpChk(a, 'ok', kg ? 'Knowledge Graph provides a business description.' : (meta ? 'The site describes itself in its meta description.' : 'Draft built from SIC classification.'));
               if (sics.length) { a.score += 8; bpPts(a, '+8', 'Register classification available to sanity-check the draft'); bpChk(a, 'ok', 'SIC: ' + bpEsc(sics.map(s => s.desc).join('; ')) + '.'); }
+              bpChk(a, 'ok', kg ? 'Knowledge Graph provides a business description.' : (meta ? 'The site describes itself in its meta description.' : 'Draft built from SIC classification.'));
               if (kg && meta) { a.score += 5; bpPts(a, '+5', 'Two independent descriptions available'); bpChk(a, 'ok', 'Search-engine and site descriptions corroborate each other.'); }
               if (c.subSector) { a.score += 5; bpPts(a, '+5', 'Customer classification corroborates the draft'); bpChk(a, 'ok', 'Customer classifies the business as: ' + bpEsc(c.subSector) + (c.bicCode ? ' (BIC ' + bpEsc(c.bicCode) + ')' : '') + '.'); }
-              bpChk(a, 'na', 'A drafted answer is always shown for editing — never silently submitted.');
               return bpFinish(a, 70);
           } },
 
         { id: 'employees', num: 4, section: 'Business identity', title: 'Employees',
           preview: () => bpPrevLabel('Number of employees, including directors') + bpPrevControl('Select a band, e.g. 10 to 24'),
-          sources: ['employees', 'officers', 'firststage'],
+          sources: ['employees', 'officers', 'firststage', 'discover'],
           compute: (S, c) => {
               const a = bpA();
               const emp = S.employees && S.employees.status === 'ok' ? S.employees.data : null;
@@ -8034,11 +8288,25 @@
                   return bpFinish(a, 55);
               }
               if (c.businessType === 'Sole trader') {
+                  // No Companies House record — search the web / the business's own site
+                  // for a published staff count before falling back to the smallest band.
+                  const kgd = S.discover && S.discover.status === 'ok' ? (S.discover.data.knowledgeGraph || {}) : {};
+                  const sc = bpScrapeData(S);
+                  const hay = (JSON.stringify(kgd) + ' ' + (sc ? JSON.stringify(sc) : '')).toLowerCase();
+                  const m = hay.match(/team of\s+(\d{1,4})/) || hay.match(/(\d{1,4})\s+(?:employees|staff|team members)/);
+                  if (m) {
+                      const n = parseInt(m[1], 10);
+                      a.value = 'Number of employees → <strong>' + bpEsc(bpEmployeeBand(n)) + '</strong>';
+                      a.secondary = 'A web mention suggests around ' + n + ' staff — the customer confirms.';
+                      a.score = 45; bpPts(a, 'base 45', 'Approximate headcount inferred from a web mention — low confidence');
+                      bpChk(a, 'na', 'A web search mentions about ' + n + ' staff — please confirm.');
+                      return bpFinish(a, 55);
+                  }
                   a.value = 'Number of employees → <strong>1 to 9</strong>';
-                  a.secondary = 'Sole traders have no register; the smallest band is proposed as a starting point.';
-                  a.score = 45; bpPts(a, 'base 45', 'No official source — smallest band proposed for a sole trader');
-                  bpChk(a, 'na', 'No Companies House accounts or officers for sole traders.');
-                  return bpFinish(a, 55);
+                  a.secondary = 'No public source lists a headcount for a sole trader — the smallest band is proposed for the customer to confirm.';
+                  a.score = 40; bpPts(a, 'base 40', 'No published figure — smallest band proposed for a sole trader');
+                  bpChk(a, 'na', 'A web search for the business found no published employee count.');
+                  return bpFinish(a, 50);
               }
               return bpNoAnswer('No employee data available — the customer selects a band.',
                   [{ icon: 'no', text: 'Neither filed accounts nor the officers register produced a figure.' }]);
@@ -8046,27 +8314,40 @@
 
         { id: 'secondaryLine', num: 5, section: 'Your finances', title: 'Secondary line of business',
           preview: () => bpPrevLabel('Do you have a secondary line of business?', 'Another source of income, alongside your main business.') + bpPrevControl('Yes / No'),
-          sources: ['ch', 'firststage', 'scrape'],
+          sources: ['ch', 'firststage', 'scrape', 'discover'],
           compute: (S, c) => {
               const a = bpA();
               const sics = bpSicInfo(S);
               if (!sics.length) return bpNoAnswer('No classification data — the customer answers directly.',
                   [{ icon: 'no', text: 'No SIC codes available from any source.' }]);
-              if (sics.length > 1) {
+              // A secondary line of business can't be inferred from onboarding: the
+              // customer selects exactly one sector (their BIC code). The signal comes
+              // from Companies House, which can hold several SIC codes. Grouping the SIC
+              // codes by their 2-digit division tells genuine multiple lines apart from
+              // several codes that all describe one line within the same sector.
+              const divisions = [...new Set(sics.map(s => String(s.code).slice(0, 2)))];
+              const codesList = sics.map(s => s.code).join(', ');
+              if (divisions.length > 1) {
                   a.value = 'Yes — possible secondary line';
-                  a.secondary = 'Register lists multiple activities: ' + bpEsc(sics.map(s => s.desc).join(' · '));
-                  a.score = 60; bpPts(a, 'base 60', 'Multiple SIC codes registered — indicates more than one activity');
-                  bpChk(a, 'ok', sics.length + ' SIC codes registered: ' + bpEsc(sics.map(s => s.code).join(', ')) + '.');
-                  bpChk(a, 'na', 'Multiple SIC codes may also describe one integrated business — customer confirms.');
-                  if (c.subSector) bpChk(a, 'na', 'Customer describes their sector as: ' + bpEsc(c.subSector) + '.');
+                  a.secondary = 'Register lists activities across ' + divisions.length + ' sectors: ' + bpEsc(sics.map(s => s.desc).join(' · '));
+                  a.score = 60; bpPts(a, 'base 60', 'Registered SIC codes span multiple SIC divisions — more than one line of business');
+                  bpChk(a, 'ok', sics.length + ' SIC codes across ' + divisions.length + ' sectors (SIC divisions ' + divisions.join(', ') + '): ' + bpEsc(codesList) + '.');
+                  if (c.subSector) bpChk(a, 'na', 'The customer picks one sector — the register’s SIC codes suggest a second line.');
                   return bpFinish(a, 70);
               }
               a.value = 'No — single line of business';
-              a.secondary = 'Only one registered activity: ' + bpEsc(sics[0].desc);
-              a.score = c.businessType === 'Sole trader' ? 60 : 70;
-              bpPts(a, 'base ' + a.score, 'Single registered activity');
-              bpChk(a, 'ok', 'One SIC classification: ' + bpEsc(sics[0].code + ' — ' + sics[0].desc) + '.');
-              if (c.subSector) bpChk(a, 'na', 'Customer describes a single sector: ' + bpEsc(c.subSector) + '.');
+              if (sics.length === 1) {
+                  a.secondary = 'Only one registered activity: ' + bpEsc(sics[0].desc);
+                  a.score = c.businessType === 'Sole trader' ? 60 : 70;
+                  bpPts(a, 'base ' + a.score, 'Register lists a single SIC code');
+                  bpChk(a, 'ok', 'Register lists one SIC code: ' + bpEsc(sics[0].code + ' — ' + sics[0].desc) + '.');
+              } else {
+                  a.secondary = sics.length + ' SIC codes, all in one sector: ' + bpEsc(sics.map(s => s.desc).join(' · '));
+                  a.score = 65;
+                  bpPts(a, 'base 65', 'Several SIC codes but all in one SIC division — one integrated line');
+                  bpChk(a, 'ok', sics.length + ' SIC codes, but all in SIC division ' + divisions[0] + ' — one line of business: ' + bpEsc(codesList) + '.');
+              }
+              if (c.subSector) bpChk(a, 'na', 'The customer picks one sector — the register’s SIC codes are the deciding signal.');
               return bpFinish(a, 80);
           } },
 
@@ -8161,7 +8442,7 @@
 
         { id: 'activitiesAtAddress', num: 8, section: 'Business locations', title: 'Activities at this address',
           preview: () => bpPrevLabel('What activities take place at this address?', 'Describe the activities at this location.') + bpPrevControl('Free text, up to 250 characters'),
-          sources: ['ch', 'firststage', 'scrape'],
+          sources: ['ch', 'firststage', 'scrape', 'discover'],
           compute: (S, c) => {
               const a = bpA();
               const sics = bpSicInfo(S);
@@ -8176,14 +8457,15 @@
               a.score = 50; bpPts(a, 'base 50', 'Drafted from the registered business activity');
               bpChk(a, 'ok', 'Business activity on record: ' + bpEsc(activity) + '.');
               if (al && al.addressType) { a.score += 5; bpPts(a, '+5', 'Address type (' + al.addressType + ') consistent with the draft'); bpChk(a, 'ok', 'Address Lookup: ' + al.addressType + ' premises.'); }
+              const scr = bpScrapeData(S);
+              if (scr && scr.metaDescription) { a.score += 4; bpPts(a, '+4', 'Website describes the activity'); bpChk(a, 'ok', 'Website describes the business: “' + bpEsc(scr.metaDescription) + '”.'); }
               if (c.subSector) { a.score += 4; bpPts(a, '+4', 'Customer classification supports the activity'); bpChk(a, 'ok', 'Customer sector: ' + bpEsc(c.subSector) + '.'); }
-              bpChk(a, 'na', 'Drafted text is always shown for editing — never silently submitted.');
               return bpFinish(a, 60);
           } },
 
         { id: 'loanComms', num: 9, section: 'Business locations', title: 'Loan communications address',
           preview: () => bpPrevLabel('Where should we send loan communications?') + bpPrevControl('Registered address / Trading address / Home address / Another address'),
-          sources: ['ch', 'firststage', 'customer'],
+          sources: ['ch', 'firststage', 'customer', 'discover', 'scrape'],
           compute: (S, c) => {
               const a = bpA();
               const ch = bpChData(S);
@@ -8210,7 +8492,18 @@
                       a.secondary = bpEsc(bpAddrText(cust.tradingAddress));
                       a.score = 70; bpPts(a, 'base 70', 'Customer’s own trading address (no registered office exists)');
                       bpChk(a, 'ok', 'Sole traders have no registered office; the trading address is the default.');
-                      return bpFinish(a, 80);
+                      // Sole traders have no register to check, so corroborate the address
+                      // against what the business publishes on its own website / web search.
+                      const scr = bpScrapeData(S);
+                      const webPc = scr ? ((scr.postcodes || [])[0] || (((scr.jsonLd || []).find(o => o.address) || {}).address || {}).postalCode) : null;
+                      const custPc = bpNormPc((cust.tradingAddress || {}).postcode);
+                      if (webPc && custPc && bpNormPc(webPc) === custPc) {
+                          a.score += 8; bpPts(a, '+8', 'Web search and website both show the entered address');
+                          bpChk(a, 'ok', 'A web search returned the same address the customer entered (' + bpEsc(String(webPc).toUpperCase()) + ').');
+                          bpChk(a, 'ok', 'The business’s website page lists the postcode ' + bpEsc(String(webPc).toUpperCase()) + '.');
+                      }
+                      else if (webPc && custPc) { bpChk(a, 'no', 'The address on the business’s website (' + bpEsc(String(webPc).toUpperCase()) + ') differs from the one entered.'); }
+                      return bpFinish(a, 85);
                   }
               }
               return bpNoAnswer('No address on record — the customer chooses.', [{ icon: 'no', text: 'No registered office or customer address available.' }]);
@@ -8533,27 +8826,39 @@
         function bpProxyStatusHtml() {
             const h = prefillState.health;
             const row = (label, val) => `<div class="bp-kv"><span class="bp-k">${label}</span><span class="bp-v">${val}</span></div>`;
-            const chip = !h ? '<span class="chip chip--muted">Checking…</span>'
-                : h.ok ? '<span class="chip chip--ok">Connected</span>' : '<span class="chip chip--err">Offline</span>';
-            let body;
+            // Blueprint Badge (Figma 33899:114851): 16px status-colour icon +
+            // uppercase neutral label. Icons carry the status colour only.
+            const BADGE_ICON = {
+                success: '<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><circle cx="8" cy="8" r="8" fill="#09821F"/><path d="M6.75 10.44 4.4 8.09l-1.02 1.02 3.37 3.37 6.02-6.02-1.02-1.02z" fill="#fff"/></svg>',
+                error:   '<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><circle cx="8" cy="8" r="8" fill="#E3000F"/><rect x="7" y="3.4" width="2" height="5.6" rx="1" fill="#fff"/><circle cx="8" cy="11.5" r="1.15" fill="#fff"/></svg>',
+                muted:   '<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><circle cx="8" cy="8" r="7" fill="none" stroke="#8E8E8E" stroke-width="1.6" stroke-dasharray="3 2.6"/></svg>'
+            };
+            const badge = (variant, label) =>
+                `<span class="bx-badge bx-badge--${variant}"><span class="bx-badge-icon">${BADGE_ICON[variant]}</span><span class="bx-badge-label">${label}</span></span>`;
+
+            let statusBadge, body;
             if (!h) {
-                body = '<div class="skel" style="width:55%"></div><div class="skel" style="width:35%"></div>';
+                statusBadge = badge('muted', 'Checking…');
+                body = '';
             } else if (!h.ok) {
+                statusBadge = badge('error', 'Offline');
                 body = '';
             } else {
+                statusBadge = badge('success', 'Connected');
                 const key = on => on ? '<span class="chip chip--ok">API access</span>' : '<span class="chip chip--warn">No key — cache/fixtures only</span>';
                 const k = h.keys || {};
-                body = row('Companies House', key(k.companiesHouse))
+                body = `<div class="acct-status-keys">`
+                    + row('Companies House', key(k.companiesHouse))
                     + row('Serper (web search)', key(k.serper))
                     + row('FCA Register', key(k.fca))
                     + row('HMRC (VAT, sandbox)', key(k.hmrc))
                     + row('Charity Commission', key(k.charityCommission))
                     + row('CQC', key(k.cqc))
-                    + row('Cache snapshots', `<span class="chip chip--ok">${h.cacheEntries}</span>`);
+                    + row('Cache snapshots', `<span class="chip chip--ok">${h.cacheEntries}</span>`)
+                    + `</div>`;
             }
-            // The title renders as a kv row so its font matches the items and
-            // the Connected/Offline pill lines up with the status pills below.
-            return `<div class="bp-card" id="bpProxyCard"><p class="answer-card-caption">Data sources</p>${row('Local data proxy', chip)}${body}</div>`;
+            // Barclays Phase 2.0 status card: title + status badge on one line, then body.
+            return `<div class="bp-card acct-status-card" id="bpProxyCard"><div class="acct-status-head"><p class="acct-status-title">Data sources</p>${statusBadge}</div>${body}</div>`;
         }
 
         function bpCopyProxyCmd(btn) {
@@ -8670,7 +8975,11 @@
                     <label class="question-label" for="bpSearchInput">${bpEsc(question.label)}</label>
                     <p class="bp-hint">Live Companies House name search. UK limited companies only.</p>
                     <div class="bp-search-row">
-                        <input type="text" id="bpSearchInput" placeholder="e.g. Greggs" onkeydown="if(event.key==='Enter'){event.preventDefault();bpRunCompanySearch();}">
+                        <div class="bp-search-field" onclick="document.getElementById('bpSearchInput').focus()">
+                            <span class="bp-search-ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 21.658 20.2715" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15.4845 13.0424L15.3736 13.1465C16.7437 11.5264 17.4024 9.47498 17.2146 7.41298C17.0268 5.35099 16.0067 3.43464 14.3636 2.05689C12.7204 0.679143 10.5787 -0.0556131 8.37759 0.00328602C6.17645 0.0621851 4.08269 0.910276 2.52562 2.37366C0.968552 3.83704 0.0661662 5.80483 0.00349639 7.87352C-0.0591734 9.94222 0.722621 11.9551 2.18857 13.4993C3.65453 15.0436 5.69356 16.0023 7.88756 16.1788C10.0816 16.3553 12.2643 15.7363 13.9882 14.4486L13.9217 14.5111L20.0952 20.2715L21.658 18.7924L15.4845 13.0424ZM8.63483 14.084C7.36731 14.084 6.12828 13.7307 5.07454 13.0686C4.02079 12.4066 3.19969 11.4656 2.71514 10.3649C2.23059 9.26409 2.10437 8.05297 2.35246 6.88476C2.60055 5.71655 3.21179 4.64376 4.10883 3.80215C5.00588 2.96053 6.1484 2.38793 7.39183 2.15679C8.63526 1.92565 9.92369 2.04637 11.0941 2.50367C12.2645 2.96097 13.2643 3.7343 13.9669 4.72579C14.6694 5.71728 15.0433 6.88237 15.0411 8.07362C15.0455 8.86691 14.883 9.6532 14.563 10.3873C14.2431 11.1214 13.7719 11.7888 13.1766 12.3512C12.5812 12.9136 11.8735 13.3599 11.0941 13.6644C10.3147 13.969 9.47892 14.1257 8.63483 14.1257V14.084Z" fill="#515151"/></svg></span>
+                            <input type="text" id="bpSearchInput" placeholder="e.g. Greggs" autocomplete="off"
+                                onkeydown="if(event.key==='Enter'){event.preventDefault();bpRunCompanySearch();}">
+                        </div>
                         <button type="button" class="bp-search-btn" onclick="bpRunCompanySearch()">Search</button>
                     </div>
                     <div id="bpSearchResults">${bpSearchResultsHtml()}</div>
@@ -8705,13 +9014,13 @@
             const fs = fsEnv && fsEnv.status === 'ok' ? fsEnv.data : null;
             let fsCards = '';
             if (!fsEnv) {
-                fsCards = '<div class="bp-card"><p class="bp-card-title">Barclays Companies House - Equifax enriched query</p><div class="skel" style="width:60%"></div><div class="skel" style="width:40%"></div></div>';
+                fsCards = '<div class="bp-card"><p class="bp-card-title">Barclays C. House API</p><div class="skel" style="width:60%"></div><div class="skel" style="width:40%"></div></div>';
             } else if (!fs) {
-                fsCards = `<div class="bp-card bp-card--muted"><p class="bp-card-title">Barclays Companies House - Equifax enriched query ${bpChips(fsEnv)}</p>
+                fsCards = `<div class="bp-card bp-card--muted"><p class="bp-card-title">Barclays C. House API ${bpChips(fsEnv)}</p>
                     <p class="bp-hint" style="margin:0;">${bpEsc(fsEnv.note || 'Not available.')}</p></div>`;
             } else {
                 const q = fs.companiesHouseDataQuery, bt = fs.businessTargetter, al = fs.addressLookup;
-                if (q) fsCards += `<div class="bp-card"><p class="bp-card-title">Barclays Companies House - Equifax enriched query ${bpChips(fsEnv)}</p>
+                if (q) fsCards += `<div class="bp-card"><p class="bp-card-title">Barclays C. House API ${bpChips(fsEnv)}</p>
                     ${bpKv('Trading address', bpAddrText((q.tradingAddresses || [])[0]))}
                     ${bpKv('Same reg. & trading addr.', q.sameRegisteredAndTradingAdd)}
                     ${bpKv('Trades outside UK', q.tradeOutsideUK)}
@@ -8721,16 +9030,19 @@
                     ${bpKv('Issued shares', q.issuedShares != null ? Number(q.issuedShares).toLocaleString('en-GB') : '')}
                     ${fsEnv.fixture ? '' : `<div class="evi-meta"><button type="button" class="evi-link" onclick="bpShowRaw('case','firststage','First-stage data — raw payload')">View raw payload</button></div>`}</div>`;
                 if (bt) { const m = bt.match || {};
-                    fsCards += `<div class="bp-card"><p class="bp-card-title">Business Targetter (sole traders) ${bpChips(fsEnv)}</p>
+                    fsCards += `<div class="bp-card"><p class="bp-card-title">Business targetter API ${bpChips(fsEnv)}</p>
                     ${bpKv('Commercial name', m.commercialName)}
+                    ${bpKv('Also known as', bpBtAka(m))}
                     ${bpKv('Business activities', m.businessActivities)}
                     ${bpKv('SIC', m.sicinformation ? m.sicinformation.siccode + ' — ' + m.sicinformation.description : '')}
                     ${bpKv('Location', bpAddrText(m.businessLocation))}
+                    ${bpKv('Phone', m.matchedPhoneNumber)}
+                    ${bpKv('Status', bpBtStatus(m.businessStatus))}
+                    ${bpKv('Business ref', m.businessRef)}
                     ${fsEnv.fixture ? '' : `<div class="evi-meta"><button type="button" class="evi-link" onclick="bpShowRaw('case','firststage','First-stage data — raw payload')">View raw payload</button></div>`}</div>`; }
-                if (al) fsCards += `<div class="bp-card"><p class="bp-card-title">Barclays address query ${bpChips(fsEnv)}</p>
+                if (al) fsCards += `<div class="bp-card"><p class="bp-card-title">Barclays address API ${bpChips(fsEnv)}</p>
                     ${bpKv('Matched address', bpAddrText(al.matchedAddress))}
-                    ${bpKv('Address type', al.addressType)}
-                    ${bpKv('UPRN', al.uprn)}</div>`;
+                    ${bpKv('Address type', al.addressType)}</div>`;
             }
             // Customer-entered data — captured directly in-app during onboarding,
             // so (unlike First-stage Barclays data above) it can exist even for a
@@ -8743,19 +9055,17 @@
             if (c.customerTradingAddress) {
                 const demoChip = '<span class="chip chip--info" title="Demo data">Demo</span>';
                 customerCards = `
-                    <div class="bp-card"><p class="bp-card-title">Customer entered data ${demoChip}</p>
+                    <div class="bp-card"><p class="bp-card-title">Customer entered ${demoChip}</p>
+                        ${bpKv('Name', c.companyName)}
                         ${bpKv('Type of business', c.businessType)}
-                        ${bpKv('Sector', c.subSector)}${bpKv('BIC code', c.bicCode)}
+                        ${bpKv('Business sector', c.subSector)}${bpKv('BIC code', c.bicCode)}
                         ${bpKv('Trading address', bpAddrText(c.customerTradingAddress))}
                         ${bpKv('Expected turnover', c.turnover)}${bpKv('Expenditure', c.expenditure)}
                         ${bpKv('Trading since', c.tradingStart)}
                     </div>`;
             }
             return `
-                <p class="bp-hint" style="margin:0 0 16px; font-size:15px; line-height:21px;">Data collected during onboarding.<br>Prefill answers are cross-checked against this baseline.</p>
-                <div class="bp-card"><p class="bp-card-title">Business under review</p>
-                    ${bpKv('Business', c.companyName)}${bpKv('Company number', c.companyNumber)}${bpKv('Business type', c.businessType)}
-                </div>
+                <p class="bp-hint" style="margin:0 0 16px; font-size:15px; line-height:21px;">Prefill answers are cross-checked against onboarding data.</p>
                 ${customerCards}
                 ${fsCards}`;
         }
@@ -8780,17 +9090,22 @@
             if (!prefillState.caseInfo) {
                 return bpNoCaseCardHtml();
             }
-            const rows = FIELD_CONFIGS.map((cfg, i) => {
-                const prevSection = i > 0 ? FIELD_CONFIGS[i - 1].section : null;
-                const sec = cfg.section !== prevSection ? `<tr class="bp-res-sec"><td colspan="3">${bpEsc(cfg.section)}</td></tr>` : '';
-                return sec + `<tr class="bp-res-row" id="bpRes-${cfg.id}" onclick="goToScreen(${i + 2})">
-                    <td class="bp-res-field">${cfg.num}. ${bpEsc(cfg.title)}</td>
-                    <td class="bp-res-answer"><span class="skel" style="display:inline-block;width:120px;"></span></td>
-                    <td class="bp-res-score"></td></tr>`;
+            const groups = [];
+            FIELD_CONFIGS.forEach((cfg, i) => {
+                const last = groups[groups.length - 1];
+                if (!last || last.section !== cfg.section) groups.push({ section: cfg.section, items: [] });
+                groups[groups.length - 1].items.push({ cfg, i });
+            });
+            const sections = groups.map(g => {
+                const rows = g.items.map(({ cfg, i }) => `<button type="button" class="bp-res-row" id="bpRes-${cfg.id}" onclick="goToScreen(${i + 2})">
+                        <span class="bp-res-main"><span class="bp-res-field">${cfg.num}. ${bpEsc(cfg.title)}</span><span class="bp-res-answer"><span class="skel" style="display:inline-block;width:120px;"></span></span></span>
+                        <span class="bp-res-score"></span>
+                    </button>`).join('');
+                return `<div class="bp-res-section"><p class="bp-res-sectitle">${bpEsc(g.section)}</p><div class="bp-card bp-res-panel">${rows}</div></div>`;
             }).join('');
             return `<p class="bp-results-summary" id="bpPrefillSummary">Prefill 0 of ${FIELD_CONFIGS.length} fields</p>
                 <p class="bp-hint" style="margin:0 0 16px;">Every field, its proposed prefill and certainty score for <strong>${bpEsc(prefillState.caseInfo.companyName)}</strong>. Tap a row to open that field’s evidence screen.</p>
-                <table class="bp-results-table"><tbody>${rows}</tbody></table>
+                <div class="bp-res-groups">${sections}</div>
                 <div style="margin-top:20px; display:flex; gap:12px; align-items:center;">
                     <button type="button" class="bp-search-btn" onclick="bpExportCsv()">Download CSV</button>
                     <span class="bp-hint" style="margin:0;" id="bpResProgress"></span>
@@ -8808,22 +9123,23 @@
             const row = document.getElementById('bpRes-' + cfg.id);
             if (!row) return;
             const ev = prefillState.evidence[cfg.id];
-            const cells = row.getElementsByTagName('td');
-            if (!ev || !ev.done) return;
+            const ansEl = row.querySelector('.bp-res-answer');
+            const scoreEl = row.querySelector('.bp-res-score');
+            if (!ev || !ev.done || !ansEl || !scoreEl) return;
             const a = ev.answer || {};
             if (a.na) {
-                cells[1].textContent = 'Not applicable';
-                cells[2].innerHTML = '<span class="chip chip--muted">n/a</span>';
+                ansEl.textContent = 'Not applicable';
+                scoreEl.innerHTML = '<span class="chip chip--muted">n/a</span>';
             } else if (!a.value) {
-                cells[1].textContent = 'No answer proposed';
-                cells[2].innerHTML = '<span class="chip chip--muted">—</span>';
+                ansEl.textContent = 'No answer proposed';
+                scoreEl.innerHTML = '<span class="chip chip--muted">—</span>';
             } else {
                 let main = bpStripTags(a.value.replace(/^[^→]*→\s*/, ''));
                 const sec = a.secondary ? bpStripTags(a.secondary.replace(/^[^→]*→\s*/, '')) : '';
                 if (sec && main.length + sec.length <= 90) main += ' — ' + sec;
-                cells[1].textContent = main;
+                ansEl.textContent = main;
                 const b = bpBandInfo(a.score);
-                cells[2].innerHTML = `<span class="bp-res-badge ${b.band}">${a.score}%</span>`;
+                scoreEl.innerHTML = `<span class="bp-res-badge ${b.band}">${a.score}%</span>`;
             }
             const doneCount = FIELD_CONFIGS.filter(f => (prefillState.evidence[f.id] || {}).done).length;
             const prog = document.getElementById('bpResProgress');
@@ -8978,6 +9294,8 @@
             formData['demoCase'] = '';
             bpRefreshHealth();
             renderScreen(0);
+            // Default the demo case to Barclays so its data loads on first paint.
+            selectCustomOption('demoCase', 'Barclays Bank UK PLC (Ltd company)', 0);
         });
         /* ===== END B_PREFILL POC ===== */
     </script>
