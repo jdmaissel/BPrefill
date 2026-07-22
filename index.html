@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KYB - Business Financing Application</title>
+    <title>KYB Prefill</title>
     <style>
         /* ============================================================
            BARCLAYS DESIGN TOKENS
@@ -3164,6 +3164,10 @@
         .evi-meta span { font: 400 16px/22px var(--bx-font); color: var(--bx-ink-mute2); }
         .evi-link { border: none; background: none; color: var(--bx-blue); font: 500 16px/24px var(--bx-font); cursor: pointer; padding: 0; text-decoration: none; }
         .evi-link:hover { opacity: 0.85; }
+        .bp-more-link { display: block; margin-top: 8px; }
+        .bp-more-link[hidden] { display: none; }
+        .bp-more-link .bp-chev { margin-left: 5px; vertical-align: middle; }
+        .bp-more-link .bp-chev-up { transform: rotate(180deg); }
         .bp-raw { background: var(--bx-bg); border-radius: 4px; padding: 12px; overflow-x: auto; font: 400 12px/17px ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-word; }
 
         /* --- Skeleton loading --- */
@@ -3279,6 +3283,10 @@
             gap: 12px;
             margin-bottom: 16px;
         }
+        /* When the Data mode unit is hidden (offline) the card is the last element, so
+           drop its bottom margin — otherwise it adds to the button group's 40px and the
+           gap before Continue exceeds the design-system spacing used on other screens. */
+        #q-proxyStatus:last-child #bpProxyCard.acct-status-card { margin-bottom: 0; }
         .acct-status-head {
             display: flex;
             align-items: center;
@@ -3326,6 +3334,8 @@
             font: 500 14px/20px var(--bx-font);
         }
         #bpProxyCard .acct-status-keys { display: flex; flex-direction: column; }
+        #bpProxyCard .acct-src { padding: 6px 0; }
+        #bpProxyCard .acct-src-name { font-weight: 400; color: #515151; }
     </style>
 </head>
 <body>
@@ -3398,7 +3408,7 @@
                     </div>
                     <div class="progress-text">
                         <span id="stepDisplay">Step 1 of 7</span>
-                        <span>- Business Borrowing</span>
+                        <span>- KYB Prefill</span>
                     </div>
                 </div>
             </div>
@@ -7332,32 +7342,40 @@
         }
 
         function bpChips(env) {
-            if (!env) return '<span class="chip chip--muted">Waiting…</span>';
-            // Exactly one pill: on success it names the data's provenance (Live /
-            // Cached / Demo) rather than just "Found" — provenance implies success.
-            // On failure it names the reason there's no data.
-            if (env.status === 'ok') {
-                if (env.fixture) return '<span class="chip chip--info" title="Demo data">Demo</span>';
-                if (env.cached) return '<span class="chip chip--info" title="Cached data from API">Cached</span>';
-                return '<span class="chip chip--ok" title="Live data from API">Live</span>';
-            }
-            const map = {
-                not_found: ['chip--warn', 'Not found'],
-                key_missing: ['chip--warn', 'API key missing'],
-                no_cache: ['chip--warn', 'No cached data'],
-                proxy_offline: ['chip--err', 'Proxy offline'],
-                blocked_robots: ['chip--muted', 'Blocked by robots.txt'],
-                skipped: ['chip--muted', 'Skipped'],
-                error: ['chip--err', 'Error']
-            };
-            const m = map[env.status] || ['chip--err', bpEsc(env.status)];
-            return `<span class="chip ${m[0]}">${m[1]}</span>`;
+            // Badges signal LIVE provenance only: a green "Live" chip when the data was
+            // actually fetched live this session — even if the live call found nothing
+            // (the card body explains that). Cached, demo/fixture, offline, skipped and
+            // loading states show no badge at all, so the cached demo stays clean.
+            if (!env) return '';
+            const liveFetched = !env.cached && !env.fixture && (env.status === 'ok' || env.status === 'not_found');
+            return liveFetched ? '<span class="chip chip--ok" title="Live data from API">Live</span>' : '';
         }
 
         function bpKv(k, v) {
             if (v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length)) return '';
             const val = Array.isArray(v) ? v.map(bpEsc).join(', ') : bpEsc(v);
             return `<div class="bp-kv"><span class="bp-k">${bpEsc(k)}</span><span class="bp-v">${val}</span></div>`;
+        }
+        // Collapsible extra rows: a "See more" link, then a hidden wrap of the extra
+        // rows ending in a "See less" link. Links reuse .evi-link (matches "View raw
+        // payload"). Toggles via bpSeeMore/bpSeeLess below.
+        function bpMoreBlock(rowsHtml) {
+            // Same chevron glyph as the dropdown trigger; flipped up for "See less".
+            const chev = cls => `<svg class="bp-chev${cls}" width="11" viewBox="0 0 12.4119 7.20429" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M0 1.41143L1.41143 0L6.20596 4.79453L11.0005 0L12.4119 1.41143L6.20596 7.61739L0 1.41143Z" fill="currentColor"/></svg>`;
+            return '<button type="button" class="evi-link bp-more-link" onclick="bpSeeMore(this)">See more ' + chev('') + '</button>'
+                + '<div class="bp-more-wrap" hidden>' + rowsHtml
+                + '<button type="button" class="evi-link bp-more-link" onclick="bpSeeLess(this)">See less ' + chev(' bp-chev-up') + '</button></div>';
+        }
+        function bpSeeMore(btn) {
+            const w = btn.nextElementSibling;
+            if (w && w.classList.contains('bp-more-wrap')) { w.hidden = false; btn.hidden = true; }
+        }
+        function bpSeeLess(btn) {
+            const w = btn.closest('.bp-more-wrap');
+            if (!w) return;
+            w.hidden = true;
+            const m = w.previousElementSibling;
+            if (m && m.classList.contains('bp-more-link')) m.hidden = false;
         }
 
         // Shown on any screen opened before a business has been picked.
@@ -7692,8 +7710,7 @@
                 };
                 return bpKv('Likely regulators (SIC)', (d.likelyRegulators || []).length ? d.likelyRegulators : 'None inferred')
                     + bpKv('Charity Commission', st(r.charityCommission))
-                    + bpKv('CQC', st(r.cqc))
-                    + bpKv('No public API', r.noPublicApi);
+                    + bpKv('CQC', st(r.cqc));
             } }
         };
 
@@ -7803,7 +7820,7 @@
             };
             const rows = allow.map(l => bpKv(l, valOf[l] ? valOf[l]() : null)).join('');
             if (rows.indexOf('bp-kv') === -1) return '';
-            return `<div class="bp-card"><p class="bp-card-title">Customer entered <span class="chip chip--info" title="Demo data">Demo</span></p>${rows}</div>`;
+            return `<div class="bp-card"><p class="bp-card-title">Customer entered</p>${rows}</div>`;
         }
 
         // ---------- generic field engine ----------
@@ -8200,8 +8217,6 @@
           preview: () => bpPrevLabel('Does your business have a website?', 'A social media or listings page also works.') + bpPrevControl('Yes / No')
               + '<div style="margin-top:12px;">' + bpPrevLabel('Your website address') + bpPrevControl('E.g. facebook.com/barclaysUK') + '</div>',
           sources: ['discover', 'scrape', 'rdap'],
-          extraCards: () => `<div class="bp-card bp-card--muted"><p class="bp-card-title">Google Places <span class="chip chip--muted">Not configured</span></p>
-                <p class="bp-hint" style="margin:0;">Optional adapter — one field-masked Place Details call cross-checks name, address and website. Needs a billing-enabled Google key.</p></div>`,
           compute: (S, c) => {
               const a = bpA();
               const cand = bpCand(S.discover);
@@ -8845,25 +8860,35 @@
             const badge = (variant, label) =>
                 `<span class="bx-badge bx-badge--${variant}"><span class="bx-badge-icon">${BADGE_ICON[variant]}</span><span class="bx-badge-label">${label}</span></span>`;
 
+            // One list drives both views so the names stay consistent. `key` maps to a
+            // proxy health-key (null = no key needed, e.g. Gambling's public CSVs).
+            const SOURCES = [
+                { name: 'Companies House API', key: 'companiesHouse' },
+                { name: 'Web Search API', key: 'serper' },
+                { name: 'Domain Registration API', key: null },
+                { name: 'FCA Register API', key: 'fca' },
+                { name: 'HMRC VAT API', key: 'hmrc' },
+                { name: 'Charity Commission API', key: 'charityCommission' },
+                { name: 'CQC Care Providers API', key: 'cqc' },
+                { name: 'Gambling Commission API', key: null }
+            ];
             let statusBadge, body;
-            if (!h) {
-                statusBadge = badge('muted', 'Checking…');
-                body = '';
-            } else if (!h.ok) {
-                statusBadge = badge('error', 'Offline');
-                body = '';
-            } else {
+            if (h && h.ok) {
+                // Live: positive badge + per-source API-key status from the proxy.
                 statusBadge = badge('success', 'Connected');
-                const key = on => on ? '<span class="chip chip--ok">API access</span>' : '<span class="chip chip--warn">No key — cache/fixtures only</span>';
                 const k = h.keys || {};
+                const chip = s => (s.key === null || k[s.key])
+                    ? '<span class="chip chip--ok">API access</span>'
+                    : '<span class="chip chip--warn">No key — cache/fixtures only</span>';
                 body = `<div class="acct-status-keys">`
-                    + row('Companies House', key(k.companiesHouse))
-                    + row('Serper (web search)', key(k.serper))
-                    + row('FCA Register', key(k.fca))
-                    + row('HMRC (VAT, sandbox)', key(k.hmrc))
-                    + row('Charity Commission', key(k.charityCommission))
-                    + row('CQC', key(k.cqc))
-                    + row('Cache snapshots', `<span class="chip chip--ok">${h.cacheEntries}</span>`)
+                    + SOURCES.map(s => row(s.name, chip(s))).join('')
+                    + `</div>`;
+            } else {
+                // Offline / cached demo: no "Offline" badge — just the source names,
+                // so the APIs used can be explained without implying a live call.
+                statusBadge = '';
+                body = `<div class="acct-status-keys">`
+                    + SOURCES.map(s => `<div class="acct-src"><span class="acct-src-name">${s.name}</span></div>`).join('')
                     + `</div>`;
             }
             // Barclays Phase 2.0 status card: title + status badge on one line, then body.
@@ -8895,14 +8920,18 @@
         // forced to match, so the UI never claims a Live option that can't work.
         function bpRefreshDataModeUI() {
             if (currentScreen !== 0) return;
-            const grp = document.getElementById('q-dataMode');
-            if (!grp) return;
             if (!bpProxyOk() && formData['dataMode'] !== 'Cached') formData['dataMode'] = 'Cached';
+            const existing = document.getElementById('q-dataMode');
+            // Offline: the unit is hidden entirely (no real choice) — remove it if present.
+            if (!bpProxyOk()) { if (existing) existing.remove(); return; }
+            // Online: (re)render it and place it right after the data-sources card.
             const q = bpSettingsScreen.questions.find(x => x.id === 'dataMode');
             const tmp = document.createElement('div');
             tmp.innerHTML = renderQuestion(q, 0);
             const newGrp = tmp.firstElementChild;
-            grp.replaceWith(newGrp);
+            if (!newGrp) return;
+            if (existing) existing.replaceWith(newGrp);
+            else { const anchor = document.getElementById('q-proxyStatus'); if (anchor) anchor.insertAdjacentElement('afterend', newGrp); }
             const rb = newGrp.querySelector(`input[name="dataMode"][value="${formData['dataMode']}"]`);
             if (rb) rb.checked = true;
         }
@@ -9033,11 +9062,13 @@
                     ${bpKv('Trading address', bpAddrText((q.tradingAddresses || [])[0]))}
                     ${bpKv('Same reg. & trading addr.', q.sameRegisteredAndTradingAdd)}
                     ${bpKv('Trades outside UK', q.tradeOutsideUK)}
-                    ${bpKv('Expected turnover', q.expAnnualTurnover)}
-                    ${bpKv('County court judgments', String(q.currCCJNumber))}
-                    ${bpKv('Shareholders', (q.shareholders || []).map(s => s.name + (s.holdingPercent != null ? ' — ' + s.holdingPercent + '%' : '') + (s.shareClass ? ' (' + s.shareClass + ')' : '')))}
-                    ${bpKv('Issued shares', q.issuedShares != null ? Number(q.issuedShares).toLocaleString('en-GB') : '')}
-                    ${fsEnv.fixture ? '' : `<div class="evi-meta"><button type="button" class="evi-link" onclick="bpShowRaw('case','firststage','First-stage data — raw payload')">View raw payload</button></div>`}</div>`;
+                    ${bpMoreBlock(
+                        bpKv('Expected turnover', q.expAnnualTurnover)
+                        + bpKv('County court judgments', String(q.currCCJNumber))
+                        + bpKv('Shareholders', (q.shareholders || []).map(s => s.name + (s.holdingPercent != null ? ' — ' + s.holdingPercent + '%' : '') + (s.shareClass ? ' (' + s.shareClass + ')' : '')))
+                        + bpKv('Issued shares', q.issuedShares != null ? Number(q.issuedShares).toLocaleString('en-GB') : '')
+                        + (fsEnv.fixture ? '' : `<div class="evi-meta"><button type="button" class="evi-link" onclick="bpShowRaw('case','firststage','First-stage data — raw payload')">View raw payload</button></div>`)
+                    )}</div>`;
                 if (bt) { const m = bt.match || {};
                     fsCards += `<div class="bp-card"><p class="bp-card-title">Business targetter API ${bpChips(fsEnv)}</p>
                     ${bpKv('Commercial name', m.commercialName)}
@@ -9062,19 +9093,21 @@
             // prefill answer (home address, contact details, loan details).
             let customerCards = '';
             if (c.customerTradingAddress) {
-                const demoChip = '<span class="chip chip--info" title="Demo data">Demo</span>';
                 customerCards = `
-                    <div class="bp-card"><p class="bp-card-title">Customer entered ${demoChip}</p>
+                    <div class="bp-card"><p class="bp-card-title">Customer entered</p>
                         ${bpKv('Name', c.companyName)}
                         ${bpKv('Type of business', c.businessType)}
-                        ${bpKv('Business sector', c.subSector)}${bpKv('BIC code', c.bicCode)}
-                        ${bpKv('Trading address', bpAddrText(c.customerTradingAddress))}
-                        ${bpKv('Expected turnover', c.turnover)}${bpKv('Expenditure', c.expenditure)}
-                        ${bpKv('Trading since', c.tradingStart)}
+                        ${bpKv('Business sector', c.subSector)}
+                        ${bpMoreBlock(
+                            bpKv('BIC code', c.bicCode)
+                            + bpKv('Trading address', bpAddrText(c.customerTradingAddress))
+                            + bpKv('Expected turnover', c.turnover) + bpKv('Expenditure', c.expenditure)
+                            + bpKv('Trading since', c.tradingStart)
+                        )}
                     </div>`;
             }
             return `
-                <p class="bp-hint" style="margin:0 0 16px; font-size:15px; line-height:21px;">Prefill answers are cross-checked against onboarding data.</p>
+                <p class="bp-hint" style="margin:0 0 16px;">Prefills are cross-checked against this data.</p>
                 ${customerCards}
                 ${fsCards}`;
         }
@@ -9113,7 +9146,6 @@
                 return `<div class="bp-res-section"><p class="bp-res-sectitle">${bpEsc(g.section)}</p><div class="bp-card bp-res-panel">${rows}</div></div>`;
             }).join('');
             return `<p class="bp-results-summary" id="bpPrefillSummary">Prefill 0 of ${FIELD_CONFIGS.length} fields</p>
-                <p class="bp-hint" style="margin:0 0 16px;">Every field, its proposed prefill and certainty score for <strong>${bpEsc(prefillState.caseInfo.companyName)}</strong>. Tap a row to open that field’s evidence screen.</p>
                 <div class="bp-res-groups">${sections}</div>
                 <div style="margin-top:20px; display:flex; gap:12px; align-items:center;">
                     <button type="button" class="bp-search-btn" onclick="bpExportCsv()">Download CSV</button>
@@ -9218,19 +9250,16 @@
                 {
                     id: 'demoCase', type: 'select', label: 'Company or Business',
                     placeholder: 'Select a company or business',
-                    options: Object.keys(DEMO_CASES).concat([CASE_OTHER]),
-                    helpText: {
-                        title: 'What does this affect?', linkText: 'What does this affect?',
-                        intro: 'Every prefill screen investigates the selected business: live sources are queried through the local proxy, cross-checked, and scored.<br><br><span class="drawer-label">Barclays Bank UK PLC:</span> real company, live data — the happy path.<br><span class="drawer-label">Bloom &amp; Grove Florists:</span> constructed sole trader — no Companies House record, thinner data, lower scores.<br><span class="drawer-label">Northwick Trading Ltd:</span> constructed “messy” company — conflicting sources, shows the cross-checks catching problems. The two constructed cases run on labelled fixtures.'
-                    }
+                    options: Object.keys(DEMO_CASES).concat([CASE_OTHER])
                 },
                 { id: 'companySearch', type: 'company-search', label: 'Find a UK limited company', showIf: () => formData['demoCase'] === CASE_OTHER },
                 { id: 'proxyStatus', type: 'html', html: () => bpProxyStatusHtml() },
                 {
                     id: 'dataMode', type: 'radio', label: 'Data mode', options: ['Live', 'Cached'],
-                    // Live only makes sense once a proxy is confirmed reachable — with
-                    // none reachable there's nothing to query live, so the option is
-                    // hidden entirely rather than offered and silently ignored.
+                    // Only meaningful when a proxy is reachable (a real Live/Cached
+                    // choice). With none reachable everything is cached anyway, so the
+                    // whole unit is hidden rather than shown as a single fixed option.
+                    showIf: () => bpProxyOk(),
                     dynamicOptions: () => bpProxyOk() ? ['Live', 'Cached'] : ['Cached'],
                     helpText: {
                         title: 'What does this affect?', linkText: 'What does this affect?',
