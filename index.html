@@ -3159,7 +3159,6 @@
         .evi-name { font: 500 18px/24px var(--bx-font); letter-spacing: -0.09px; color: #272727; flex: 0 1 auto; }
         /* Badge sits right-aligned on the title's line, dropping to a right-aligned next line when the title is too long. */
         .evi-head .chip, .evi-head .bx-badge { margin-left: auto; }
-        .evi-sub { margin: 0 0 10px; font: 400 16px/22px var(--bx-font); color: var(--bx-ink-muted); }
         .evi-meta { margin-top: 10px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
         .evi-meta span { font: 400 16px/22px var(--bx-font); color: var(--bx-ink-mute2); }
         .evi-link { border: none; background: none; color: var(--bx-blue); font: 500 16px/24px var(--bx-font); cursor: pointer; padding: 0; text-decoration: none; }
@@ -3215,6 +3214,9 @@
 
         /* --- Results summary table --- */
         .bp-results-summary { margin: 0 0 8px; font: 500 18px/24px var(--bx-font); letter-spacing: -0.09px; color: #272727; }
+        /* Prefill meter — reliable prefills / total, Barclays success green (Figma 21:3161 pattern) */
+        .bp-prefill-meter { height: 8px; border-radius: 4px; background: #e2e2e2; overflow: hidden; margin: 0 0 20px; }
+        .bp-prefill-meter-fill { height: 100%; border-radius: 4px; background: var(--bx-success); width: 0; transition: width 0.4s ease; }
         /* Results grouped into review-style section panels (Figma 32306:285222):
            a section title above a white card; each row stacks field + proposed
            answer, with the certainty score on the right. */
@@ -7581,7 +7583,7 @@
 
         // ---------- source card definitions (name, caption, kv renderer) ----------
         const BP_SOURCE_DEFS = {
-            ch: { name: 'Companies House', sub: 'Official register — company profile, SIC codes, registered office', render: env => {
+            ch: { name: 'Companies House', render: env => {
                 const d = env.data, ro = d.registeredOffice || {};
                 return bpKv('Registered name', d.companyName) + bpKv('Status', d.status) + bpKv('Incorporated', d.incorporated)
                     + bpKv('SIC codes', (d.sicCodes || []).map(cd => cd + ' — ' + bpSicDesc(cd)))
@@ -7590,17 +7592,17 @@
                     + bpKv('Last accounts', (d.accounts || {}).lastMadeUpTo)
                     + bpKv('Accounts overdue', (d.accounts || {}).overdue === true ? 'Yes' : ((d.accounts || {}).overdue === false ? 'No' : null));
             } },
-            officers: { name: 'Companies House — officers', sub: 'Active directors and secretaries on the register', render: env => {
+            officers: { name: 'Companies House — officers', render: env => {
                 const d = env.data;
                 return bpKv('Active officers', String(d.activeCount)) + bpKv('Total ever', String(d.totalOfficers))
                     + bpKv('Sample', (d.activeSample || []).slice(0, 3).map(o => o.name + ' (' + o.role + ')'));
             } },
-            employees: { name: 'Companies House — filed accounts', sub: 'Average-employees figure from the mandatory iXBRL tag in the latest accounts', render: env => {
+            employees: { name: 'Companies House — filed accounts', render: env => {
                 const d = env.data;
                 return bpKv('Average employees', String(d.averageEmployees)) + bpKv('Accounts made up to', d.madeUpTo)
                     + bpKv('Filed', d.filingDate) + bpKv('Filing type', d.description);
             } },
-            discover: { name: 'Web search', sub: 'Google results + Knowledge Graph, via Serper.dev', render: (env, fieldId) => {
+            discover: { name: 'Web search', render: (env, fieldId) => {
                 const d = env.data, kgd = d.knowledgeGraph || {};
                 // On the employees screen the search is for a staff count, so show the
                 // query and its outcome rather than the business's identity/Knowledge Graph.
@@ -7617,7 +7619,7 @@
                     + bpKv('KG description', kgd.description)
                     + bpKv('Other candidates', d.candidates.slice(1).map(x => x.domain));
             } },
-            scrape: { name: 'Business website', sub: 'The candidate site’s own pages, fetched by the local proxy', render: env => {
+            scrape: { name: 'Business website', render: env => {
                 const d = env.data;
                 return bpKv('Page title', d.title) + bpKv('Description', d.metaDescription)
                     + bpKv('Declared organisation', (d.jsonLd || []).map(o => o.name || o.legalName).filter(Boolean))
@@ -7626,28 +7628,28 @@
                     + bpKv('Commerce signals', d.commerceSignals) + bpKv('International signals', d.internationalSignals)
                     + bpKv('Other languages', d.otherLanguages);
             } },
-            rdap: { name: 'Domain registration', sub: 'rdap.org — registration date and registrar', render: env => {
+            rdap: { name: 'Domain registration', render: env => {
                 const d = env.data;
                 return bpKv('Domain', d.domain) + bpKv('Registered', (d.registered || '').slice(0, 10))
                     + bpKv('Registrar', d.registrar) + bpKv('Expires', (d.expires || '').slice(0, 10));
             } },
-            fcaSearch: { name: 'FCA Register — search', sub: 'Financial Services Register, searched by business name', render: env => {
+            fcaSearch: { name: 'FCA Register — search', render: env => {
                 const d = env.data;
                 return (d.results || []).map(r => bpKv(r.name, `FRN ${r.frn} · ${r.status || ''}`)).join('') || bpKv('Query', d.query);
             } },
-            fcaFirm: { name: 'FCA Register — firm details', sub: 'Firm record, regulators and permissions by FRN', render: env => {
+            fcaFirm: { name: 'FCA Register — firm details', render: env => {
                 const d = env.data;
                 return bpKv('Firm', d.name) + bpKv('FRN', d.frn) + bpKv('Status', d.status)
                     + bpKv('Business type', d.businessType) + bpKv('Regulators', d.regulators);
             } },
-            gambling: { name: 'Gambling Commission register', sub: 'Official licence register (4 public CSVs, indexed daily)', render: env => {
+            gambling: { name: 'Gambling Commission register', render: env => {
                 const d = env.data;
                 return bpKv('Register entries', String(d.registerEntries)) + bpKv('Matches', String((d.matches || []).length))
                     + (d.matches || []).slice(0, 2).map(m => bpKv(m.names[0] || m.accountNumber,
                         (m.licences || []).slice(0, 3).map(l => `${l.type} — ${l.status}`))).join('')
                     + bpKv('Online gambling licence', d.onlineGamblingLicence ? 'Yes — active Remote licence' : 'No');
             } },
-            hmrc: { name: 'HMRC — VAT check', sub: 'Check a UK VAT Number API (sandbox until production approval)', render: env => {
+            hmrc: { name: 'HMRC — VAT check', render: env => {
                 const d = env.data;
                 return bpKv('VRN', d.vrn) + bpKv('Registered', d.registered ? 'Yes' : 'No') + bpKv('Registered name', d.name)
                     + bpKv('Postcode', d.postcode) + bpKv('Environment', d.environment);
@@ -7663,7 +7665,7 @@
                     if (d.addressLookup) return 'Barclays address API';
                     return 'Barclays C. House API';
                 },
-                sub: 'Barclays Companies House query / Business Targetter / Address Lookup — mocked from the Barclays RAML specs', render: env => {
+                render: env => {
                 const d = env.data, q = d.companiesHouseDataQuery, bt = d.businessTargetter, al = d.addressLookup;
                 let h = '';
                 if (q) {
@@ -7687,20 +7689,20 @@
                 if (al) h += bpKv('Address type', al.addressType);
                 return h;
             } },
-            cra: { name: 'Credit reference agency', sub: 'Electronic trading-address verification — contract-only, simulated', render: env => {
+            cra: { name: 'Credit reference agency', render: env => {
                 const d = env.data;
                 return bpKv('Address verified', d.tradingAddressVerified ? 'Yes' : 'No')
                     + bpKv('Match strength', d.matchStrength)
                     + bpKv('Document upload needed', d.documentUploadRequired ? 'Yes' : 'No');
             } },
-            customer: { name: 'Customer entered', sub: 'Captured earlier in the borrowing flow (demo values)', render: env => {
+            customer: { name: 'Customer entered', render: env => {
                 const d = env.data;
                 return bpKv('Business type', d.businessType) + bpKv('Trading address', bpAddrText(d.tradingAddress))
                     + bpKv('Business sector', d.subSector) + bpKv('BIC code', d.bicCode)
                     + bpKv('Expected turnover', d.expectedAnnualTurnover) + bpKv('Expenditure', d.expenditure)
                     + bpKv('Trading since', d.tradingStartDate);
             } },
-            profRegisters: { name: 'Professional registers', sub: 'Charity Commission + CQC queried live (free keys); SRA / GPhC / Gas Safe have no public API', render: env => {
+            profRegisters: { name: 'Professional registers', render: env => {
                 const d = env.data, r = d.registers || {};
                 const st = x => {
                     if (!x) return '';
@@ -7710,7 +7712,7 @@
                 };
                 return bpKv('Likely regulators (SIC)', (d.likelyRegulators || []).length ? d.likelyRegulators : 'None inferred')
                     + bpKv('Charity Commission', st(r.charityCommission))
-                    + bpKv('CQC', st(r.cqc));
+                    + bpKv('CQC Care Providers', st(r.cqc));
             } }
         };
 
@@ -7875,8 +7877,8 @@
             // trader) — keep the screen but show a "not relevant" card, no prefill.
             if (cfg.skipIf && cfg.skipIf(prefillState.caseInfo)) {
                 cards.dataset.field = cfg.id + '|na';
-                cards.innerHTML = '<div class="bp-card"><p class="bp-card-title">Not relevant for sole traders</p>'
-                    + '<p class="bp-hint" style="margin:0;">A sole trader has no registered name to trade differently from — they simply trade under their own name(s), so there is nothing to prefill here.</p></div>';
+                cards.innerHTML = '<div class="bp-card"><p class="bp-card-title">Nothing to prefill for sole traders</p>'
+                    + '<p class="bp-hint" style="margin:0;">Sole traders don’t have a separate registered name.</p></div>';
                 const xcNa = document.getElementById('bpXcheck'); if (xcNa) xcNa.innerHTML = '';
                 const ansNa = document.getElementById('bpAnswer'); if (ansNa) ansNa.innerHTML = '';
                 return;
@@ -8007,9 +8009,12 @@
             proofOfAddress: a => [{ label: 'Upload proof of trading address', type: 'note', value: a ? 'Not needed — address verified electronically' : null,
                 hint: 'The upload step is removed for this customer.' }],
             importExport: a => {
-                const v = a ? bpArrowVal(a.value) : null;
-                const rows = [{ label: 'Does your business import or export?', type: 'radio', value: v }];
-                if (v && v !== 'No') rows.push({ label: 'Which countries?', type: 'text', value: null });
+                const v = a ? bpArrowVal(a.value) : null;   // 'No' | 'Import only' | 'Export only' | 'Import and export'
+                // Mirror the real onboarding control: a 4-option select, with a
+                // direction-aware country follow-up per choice (see the form config).
+                const rows = [{ label: 'Does your business import or export?', type: 'select', value: v }];
+                if (v === 'Import only' || v === 'Import and export') rows.push({ label: 'Which countries do you import from?', type: 'text', value: null });
+                if (v === 'Export only' || v === 'Import and export') rows.push({ label: 'Which countries do you export to?', type: 'text', value: null });
                 return rows;
             },
             ukTax: a => [{ label: 'Does your business pay tax in the UK?', type: 'radio', value: a ? bpArrowVal(a.value) : null }],
@@ -8602,17 +8607,16 @@
                   a.value = 'Industry regulator → <strong>None inferred</strong>';
                   a.secondary = 'The registered activity doesn’t map to a professional regulator.';
                   a.score = 55; bpPts(a, 'base 55', 'No regulated profession inferred from the classification');
-                  bpChk(a, 'na', 'SIC codes don’t map to SRA / GPhC / CQC / Gas Safe / etc.');
-                  if (checked.length) { a.score += 8; bpPts(a, '+8', 'Live registers checked and clear (Charity Commission / CQC)'); bpChk(a, 'ok', 'No match on the live registers checked.'); }
+                  bpChk(a, 'na', 'SIC codes don’t map to CQC Care Providers.');
+                  if (checked.length) { a.score += 8; bpPts(a, '+8', 'Live registers checked and clear (Charity Commission / CQC Care Providers)'); bpChk(a, 'ok', 'No match on the live registers checked.'); }
                   if (keyMissing.length) bpChk(a, 'na', 'Some registers need free keys in .env: ' + keyMissing.join(', ') + '.');
-                  bpChk(a, 'na', 'SRA / GPhC / Gas Safe have no public API — not queried.');
                   if (c.subSector) bpChk(a, 'na', 'Customer sector: ' + bpEsc(c.subSector) + ' — no professional regulator implied.');
                   // "None inferred" is an absence of a finding, not a positive answer —
                   // cap below the prefill threshold so it never renders as prefilled.
                   return bpFinish(a, 59);
               }
               a.value = 'Likely regulator(s) → <strong>' + regs.map(bpEsc).join(' · ') + '</strong>';
-              a.secondary = 'Membership numbers come from register lookups — live for Charity Commission and CQC (with keys); the rest have no public API.';
+              a.secondary = 'Membership numbers come from register lookups — live for Charity Commission and CQC Care Providers (with keys); the rest have no public API.';
               a.score = 45; bpPts(a, 'base 45', 'Inference from SIC codes — no register match found');
               bpChk(a, 'ok', 'Registered activity maps to: ' + bpEsc(regs.join(', ')) + '.');
               if (checked.length) bpChk(a, 'ok', 'Live registers checked without a match: ' + checked.join(', ') + '.');
@@ -8740,9 +8744,10 @@
               a.secondary = 'Countries can’t be derived from public data — the customer completes the list.';
               a.score = 45; bpPts(a, 'base 45', 'Inferred from website/classification signals — trade-manifest data is commercial-only');
               if (signals.length) bpChk(a, 'ok', 'Website signals: ' + bpEsc(signals.join(', ')) + '.');
+              if (signals.some(s => /import/.test(s))) { a.score += 8; bpPts(a, '+8', 'Website explicitly states goods are imported — first-party declaration'); }
               if (wholesale) bpChk(a, 'ok', (custWholesale && !sics.some(s => /^46/.test(s.code))) ? 'Customer sector (' + bpEsc(c.subSector) + ') suggests importing.' : 'Wholesale/agency SIC code suggests importing.');
               if (chdq && chdq.tradeOutsideUK === 'Y') { a.score += 8; bpPts(a, '+8', 'First-stage data flags overseas trade'); bpChk(a, 'ok', 'Barclays Companies House query: tradeOutsideUK = Y.'); }
-              return bpFinish(a, 60);
+              return bpFinish(a, 70);
           } },
 
         { id: 'ukTax', num: 16, section: 'Tax & VAT details', title: 'UK tax',
@@ -9047,12 +9052,14 @@
                     ${bpKv('Commercial name', m.commercialName)}
                     ${bpKv('Also known as', bpBtAka(m))}
                     ${bpKv('Business activities', m.businessActivities)}
-                    ${bpKv('SIC', m.sicinformation ? m.sicinformation.siccode + ' — ' + m.sicinformation.description : '')}
-                    ${bpKv('Location', bpAddrText(m.businessLocation))}
-                    ${bpKv('Phone', m.matchedPhoneNumber)}
-                    ${bpKv('Status', bpBtStatus(m.businessStatus))}
-                    ${bpKv('Business ref', m.businessRef)}
-                    ${fsEnv.fixture ? '' : `<div class="evi-meta"><button type="button" class="evi-link" onclick="bpShowRaw('case','firststage','First-stage data — raw payload')">View raw payload</button></div>`}</div>`; }
+                    ${bpMoreBlock(
+                        bpKv('SIC', m.sicinformation ? m.sicinformation.siccode + ' — ' + m.sicinformation.description : '')
+                        + bpKv('Location', bpAddrText(m.businessLocation))
+                        + bpKv('Phone', m.matchedPhoneNumber)
+                        + bpKv('Status', bpBtStatus(m.businessStatus))
+                        + bpKv('Business ref', m.businessRef)
+                        + (fsEnv.fixture ? '' : `<div class="evi-meta"><button type="button" class="evi-link" onclick="bpShowRaw('case','firststage','First-stage data — raw payload')">View raw payload</button></div>`)
+                    )}</div>`; }
                 if (al) fsCards += `<div class="bp-card"><p class="bp-card-title">Barclays address API ${bpChips(fsEnv)}</p>
                     ${bpKv('Matched address', bpAddrText(al.matchedAddress))}
                     ${bpKv('Address type', al.addressType)}</div>`;
@@ -9118,7 +9125,8 @@
                     </button>`).join('');
                 return `<div class="bp-res-section"><p class="bp-res-sectitle">${bpEsc(g.section)}</p><div class="bp-card bp-res-panel">${rows}</div></div>`;
             }).join('');
-            return `<p class="bp-results-summary" id="bpPrefillSummary">Prefill 0 of ${FIELD_CONFIGS.length} fields</p>
+            return `<p class="bp-results-summary" id="bpPrefillSummary">Prefill 0 of ${FIELD_CONFIGS.length} answers</p>
+                <div class="bp-prefill-meter" role="img" aria-label="0 of ${FIELD_CONFIGS.length} answers reliably prefilled"><div class="bp-prefill-meter-fill" id="bpPrefillMeterFill" style="width:0%"></div></div>
                 <div class="bp-res-groups">${sections}</div>
                 <div style="margin-top:20px; display:flex; gap:12px; align-items:center;">
                     <button type="button" class="bp-search-btn" onclick="bpExportCsv()">Download CSV</button>
@@ -9157,13 +9165,18 @@
             }
             const doneCount = FIELD_CONFIGS.filter(f => (prefillState.evidence[f.id] || {}).done).length;
             const prog = document.getElementById('bpResProgress');
-            if (prog) prog.textContent = doneCount < FIELD_CONFIGS.length ? `Checking… ${doneCount}/${FIELD_CONFIGS.length} fields done` : `All ${FIELD_CONFIGS.length} fields checked.`;
+            if (prog) prog.textContent = doneCount < FIELD_CONFIGS.length ? `Checking… ${doneCount}/${FIELD_CONFIGS.length} answers done` : `All ${FIELD_CONFIGS.length} answers checked.`;
             const prefilledCount = FIELD_CONFIGS.filter(f => {
                 const fa = ((prefillState.evidence[f.id] || {}).answer) || {};
                 return fa.value != null && fa.score >= 60;
             }).length;
             const summary = document.getElementById('bpPrefillSummary');
-            if (summary) summary.textContent = `Prefill ${prefilledCount} of ${FIELD_CONFIGS.length} fields`;
+            if (summary) summary.textContent = `Prefill ${prefilledCount} of ${FIELD_CONFIGS.length} answers`;
+            const meterFill = document.getElementById('bpPrefillMeterFill');
+            if (meterFill) {
+                meterFill.style.width = (prefilledCount / FIELD_CONFIGS.length * 100) + '%';
+                if (meterFill.parentElement) meterFill.parentElement.setAttribute('aria-label', `${prefilledCount} of ${FIELD_CONFIGS.length} answers reliably prefilled`);
+            }
         }
 
         async function bpRunResults() {
